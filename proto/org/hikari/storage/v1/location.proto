@@ -1,0 +1,96 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Monday, 9th February 2026 2:01:53 pm
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Monday, 9th February 2026 3:45:27 pm
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+package org.hikari.storage.v1;
+
+import "google/protobuf/timestamp.proto";
+import "org/hikari/common/v1/identifiers.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Storage.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/storage/v1";
+option java_outer_classname = "StorageProto";
+option java_package = "org.hikari.proto.storage.v1";
+
+enum StorageType {
+  STORAGE_TYPE_UNSPECIFIED = 0;
+  STORAGE_TYPE_LOCAL = 1;
+  STORAGE_TYPE_MOUNT = 2;
+  STORAGE_TYPE_S3 = 3;
+}
+
+enum StorageStatus {
+  STORAGE_STATUS_UNSPECIFIED = 0;
+  STORAGE_STATUS_ONLINE = 1;
+  STORAGE_STATUS_OFFLINE = 2;
+}
+
+enum StorageTier {
+  STORAGE_TIER_UNSPECIFIED = 0;
+  STORAGE_TIER_HOT = 1;
+  STORAGE_TIER_WARM = 2;
+  STORAGE_TIER_COLD = 3;
+}
+
+message StorageLocation {
+  org.hikari.common.v1.Uuid id = 1;
+  string name = 2;
+  StorageType type = 3;
+
+  oneof config {
+    LocalConfig local = 4;
+    MountConfig mount = 5;
+    S3Config s3 = 6;
+  }
+
+  StorageStatus status = 7;
+  StorageTier tier = 8; // HOT, WARM, COLD
+  bool read_only = 9;
+
+  google.protobuf.Timestamp created_at = 10;
+  org.hikari.common.v1.UserId created_by = 11;
+  google.protobuf.Timestamp last_checked_at = 12; // Last health check
+  int64 total_bytes = 13;
+  int64 used_bytes = 14;
+  double usage_percent = 15;
+}
+
+message LocalConfig {
+  string path = 1;
+}
+
+message MountConfig {
+  string uri = 1;
+  map<string, string> options = 2;
+}
+
+message S3Config {
+  string uri = 1; // or endpoint
+  string bucket = 2;
+  string region = 3;
+  string access_key_id = 4; // or reference a secrets manager
+  string secret_access_key = 5;
+  bool use_path_style = 6; // for minio compatibility
+}

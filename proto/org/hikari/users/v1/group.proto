@@ -1,0 +1,75 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Tuesday, 27th January 2026 12:25:05 pm
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Sunday, 22nd February 2026 1:36:59 am
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+package org.hikari.users.v1;
+
+import "google/protobuf/timestamp.proto";
+import "org/hikari/common/v1/identifiers.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Users.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/users/v1";
+option java_outer_classname = "UsersProto";
+option java_package = "org.hikari.proto.users.v1";
+
+message Group {
+  enum GroupType {
+    GROUP_TYPE_UNSPECIFIED = 0;
+    GROUP_TYPE_GENERIC = 1;
+    GROUP_TYPE_FAMILY = 2; // Fixed typo: FAMILLY -> FAMILY
+    GROUP_TYPE_COMMUNITY = 3; // For shared interests/curation (e.g., "Horrors' Den")
+    GROUP_TYPE_WATCH_PARTY = 4; // For temporary, ephemeral viewing sessions
+    GROUP_TYPE_SYSTEM = 5; // For built-in groups like Administrators
+  }
+
+  enum GroupVisibility {
+    GROUP_VISIBILITY_UNSPECIFIED = 0;
+    GROUP_VISIBILITY_PRIVATE = 1; // Invite only, hidden from search
+    GROUP_VISIBILITY_PROTECTED = 2; // Visible in search, but requires approval to join
+    GROUP_VISIBILITY_PUBLIC = 3; // Anyone can join
+  }
+
+  // Basic Info
+  org.hikari.common.v1.GroupId id = 1;
+  string name = 2;
+  string description = 3;
+  GroupType type = 4;
+  repeated string scopes = 5;
+
+  // Audit
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+
+  // Ownership
+  org.hikari.common.v1.UserId owner_id = 8;
+  org.hikari.common.v1.UserId created_by = 9;
+
+  // Display and Metrics
+  string icon_url = 10;
+  int32 member_count = 11;
+  optional int32 max_members = 12;
+  GroupVisibility visibility = 13;
+  bool is_archived = 14;
+}

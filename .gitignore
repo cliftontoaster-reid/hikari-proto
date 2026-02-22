@@ -1,0 +1,41 @@
+# Generated code output by buf/protoc
+gen/
+
+# Buf build cache
+.bufbuild/
+
+# Temporary files
+*.tmp
+*.temp
+*.log
+
+# IDE/editor directories
+.idea/
+.vscode/*
+!.vscode/settings.json
+.DS_Store
+
+# OS files
+Thumbs.db
+
+# Node modules (if any front-end tooling appears)
+node_modules/
+
+# Rust build/artifacts (if anyone runs codegen here)
+target/
+
+# Go build artifacts
+*.exe
+*.dll
+*.so
+*.dylib
+
+# macOS
+.DS_Store
+
+# Env files
+.env
+
+# Coverage and test output
+.coverage
+coverage/

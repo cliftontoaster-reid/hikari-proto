@@ -1,0 +1,111 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Monday, 9th February 2026 3:59:15 pm
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Monday, 9th February 2026 4:00:26 pm
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+package org.hikari.storage.v1;
+
+import "google/protobuf/timestamp.proto";
+import "org/hikari/common/v1/identifiers.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Storage.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/storage/v1";
+option java_outer_classname = "StorageProto";
+option java_package = "org.hikari.proto.storage.v1";
+
+enum FileType {
+  FILE_TYPE_UNSPECIFIED = 0;
+  FILE_TYPE_ORIGINAL = 1; // Original media file
+  FILE_TYPE_TRANSCODE = 2; // Transcoded variant
+  FILE_TYPE_SUBTITLE = 3;
+  FILE_TYPE_THUMBNAIL = 4;
+  FILE_TYPE_METADATA = 5;
+}
+enum FileStatus {
+  FILE_STATUS_UNSPECIFIED = 0;
+  FILE_STATUS_ACTIVE = 1;
+  FILE_STATUS_ARCHIVED = 2;
+  FILE_STATUS_DELETED = 3;
+  FILE_STATUS_PENDING_TRANSFER = 4;
+}
+message StoredFile {
+  org.hikari.common.v1.Uuid id = 1;
+  org.hikari.common.v1.MediaId media_id = 2;
+
+  FileType type = 3;
+  FileStatus status = 4;
+
+  int32 version = 5; // For variants/transcodes
+
+  string path = 6; // Relative path within location
+  int64 size_bytes = 7;
+  string mime_type = 8;
+  string checksum = 9; // SHA256 or similar
+
+  org.hikari.common.v1.Uuid primary_location_id = 10;
+  repeated org.hikari.common.v1.Uuid backup_location_ids = 11;
+
+  // Timestamps
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp modified_at = 13;
+  google.protobuf.Timestamp last_accessed_at = 14;
+
+   // Technical metadata (for video/audio files)
+   optional VideoInfo video = 17;
+   repeated AudioInfo audio_tracks = 18;
+   repeated SubtitleInfo subtitles = 19;
+
+   // Metadata
+   optional string description = 20;
+   optional int32 access_count = 21; // Track popularity
+}
+
+message VideoInfo {
+   string codec = 1; // h264, hevc, av1, vp9
+   int32 width = 2;
+   int32 height = 3;
+   string quality_label = 4; // 1080p, 4K, SD, etc.
+   double framerate = 5;     // 23.976, 24, 30, 60
+   int64 bitrate = 6;        // in kbps
+   double duration_seconds = 7;
+}
+
+message AudioInfo {
+   int32 index = 1;          // Track index (0, 1, 2, etc.)
+   string codec = 2;         // aac, ac3, eac3, flac, opus, dts
+   int32 channels = 3;       // 1, 2, 6 (5.1), 8 (7.1)
+   string language = 4;      // ISO 639-1 (en, fr, ja, etc.)
+   int64 bitrate = 5;        // in kbps
+   string title = 6;         // Optional track title (e.g., "Commentary")
+   bool is_default = 7;
+}
+
+message SubtitleInfo {
+   int32 index = 1;
+   string codec = 2;         // ass, ssa, srt, webvtt, pgs, dvb_subtitle
+   string language = 3;      // ISO 639-1
+   string title = 4;         // Optional (e.g., "English", "English (Forced)")
+   bool is_default = 5;
+   bool is_forced = 6;
+}

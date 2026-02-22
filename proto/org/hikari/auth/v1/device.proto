@@ -1,0 +1,49 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Wednesday, 28th January 2026 3:57:31 pm
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Wednesday, 28th January 2026 4:06:29 pm
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+package org.hikari.auth.v1;
+
+import "org/hikari/common/v1/common.proto";
+import "org/hikari/common/v1/identifiers.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Auth.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/auth/v1";
+option java_outer_classname = "AuthProto";
+option java_package = "org.hikari.proto.auth.v1";
+
+message Device {
+  enum DeviceType {
+    DEVICE_TYPE_UNSPECIFIED = 0;
+    DEVICE_TYPE_MOBILE = 1;
+    DEVICE_TYPE_DESKTOP = 2;
+    DEVICE_TYPE_WEB = 3;
+  }
+
+  org.hikari.common.v1.Uuid id = 1;
+  string name = 2;
+  org.hikari.common.v1.ClientInfo client = 3;
+  DeviceType device = 4;
+}

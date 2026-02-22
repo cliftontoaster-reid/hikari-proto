@@ -1,0 +1,110 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Sunday, 22nd February 2026 1:55:25 am
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Sunday, 22nd February 2026 1:55:33 am
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+
+package org.hikari.search.v1;
+
+import "org/hikari/common/v1/identifiers.proto";
+import "org/hikari/media/v1/media.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Search.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/search/v1";
+option java_outer_classname = "SearchProto";
+option java_package = "org.hikari.proto.search.v1";
+
+// SearchRequest defines the parameters for a full-text search
+message SearchRequest {
+  string query = 1;
+
+  // Filtering
+  repeated string genres = 2;
+  repeated string studios = 3;
+  optional int32 year = 4;
+  optional org.hikari.media.v1.MediaType media_type = 5;
+
+  // Faceting (request counts for these fields)
+  repeated string facets = 6; // e.g., ["genres", "year", "media_type"]
+
+  // Pagination
+  int32 offset = 7;
+  int32 limit = 8;
+
+  // Sorting
+  string sort_by = 9; // e.g., "relevance", "release_date", "title"
+  bool sort_descending = 10;
+
+  // Advanced options
+  bool enable_fuzzy = 11;
+  optional string language = 12;
+}
+
+// SearchResponse contains the results of a search
+message SearchResponse {
+  repeated Hit hits = 1;
+  int64 total_hits = 2;
+  int32 processing_time_ms = 3;
+
+  // Facet results (e.g., "Action": 42, "Comedy": 12)
+  map<string, FacetResult> facet_results = 4;
+}
+
+// Hit represents a single search result
+message Hit {
+  org.hikari.common.v1.MediaId media_id = 1;
+  double score = 2; // Relevance score
+
+  // Snippets with matching terms highlighted (e.g., "The <em>Dark</em> Knight")
+  map<string, string> highlights = 3;
+
+  // Quick metadata for preview (avoiding separate GetMedia call if possible)
+  string title = 4;
+  string overview = 5;
+  optional string poster_path = 6;
+  org.hikari.media.v1.MediaType media_type = 7;
+}
+
+// FacetResult contains counts for values in a faceted field
+message FacetResult {
+  map<string, int32> values = 1;
+}
+
+// SuggestRequest for search-as-you-type
+message SuggestRequest {
+  string query = 1;
+  int32 limit = 2;
+  optional org.hikari.media.v1.MediaType media_type = 3;
+}
+
+// SuggestResponse contains suggestions
+message SuggestResponse {
+  repeated Suggestion suggestions = 1;
+}
+
+message Suggestion {
+  string text = 1;
+  optional org.hikari.common.v1.MediaId media_id = 2; // If suggesting specific media
+  org.hikari.media.v1.MediaType media_type = 3;
+}

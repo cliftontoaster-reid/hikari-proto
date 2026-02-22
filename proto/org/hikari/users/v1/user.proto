@@ -1,0 +1,69 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Tuesday, 27th January 2026 12:25:05 pm
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Sunday, 22nd February 2026 1:37:05 am
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+package org.hikari.users.v1;
+
+import "google/protobuf/timestamp.proto";
+import "org/hikari/common/v1/identifiers.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Users.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/users/v1";
+option java_outer_classname = "UsersProto";
+option java_package = "org.hikari.proto.users.v1";
+
+message User {
+  enum UserStatus {
+    USER_STATUS_UNSPECIFIED = 0;
+    USER_STATUS_ACTIVE = 1;
+    USER_STATUS_DISABLED = 2;
+    USER_STATUS_BANNED = 3;
+  }
+
+  org.hikari.common.v1.UserId id = 1;
+  string username = 2;
+  string display_name = 3;
+
+  // Profile & Display
+  string avatar_url = 4;
+  string email = 5;
+  string bio = 6;
+  string locale = 7;
+  string theme = 8;
+
+  // Security & State
+  bool email_verified = 9;
+  bool mfa_enabled = 10;
+
+  // Timestamps and Status
+  google.protobuf.Timestamp created_at = 11;
+  google.protobuf.Timestamp updated_at = 12;
+  google.protobuf.Timestamp last_login_at = 13;
+  UserStatus status = 14;
+
+  // Roles/Permissions
+  repeated string roles = 15;
+  repeated org.hikari.common.v1.GroupId groups = 16;
+}

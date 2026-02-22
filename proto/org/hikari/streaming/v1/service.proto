@@ -1,0 +1,148 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Sunday, 22nd February 2026 1:38:36 am
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Sunday, 22nd February 2026 1:39:00 am
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+
+package org.hikari.streaming.v1;
+
+import "org/hikari/common/v1/identifiers.proto";
+import "org/hikari/streaming/v1/download.proto";
+import "org/hikari/streaming/v1/manifest.proto";
+import "org/hikari/streaming/v1/playback.proto";
+import "org/hikari/streaming/v1/protection.proto";
+import "org/hikari/streaming/v1/tracks.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Streaming.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/streaming/v1";
+option java_outer_classname = "StreamingServiceProto";
+option java_package = "org.hikari.proto.streaming.v1";
+
+service StreamingService {
+  // --- Session Management ---
+
+  // NegotiateSession starts a new playback session and returns initial manifests.
+  rpc NegotiateSession(NegotiateSessionRequest) returns (NegotiateSessionResponse);
+
+  // SessionHeartbeat updates playback state and keeps the session lease active.
+  rpc SessionHeartbeat(SessionHeartbeatRequest) returns (SessionHeartbeatResponse);
+
+  // CloseSession gracefully ends a playback session.
+  rpc CloseSession(CloseSessionRequest) returns (CloseSessionResponse);
+
+  // --- Content Delivery ---
+
+  // GetSegmentKey retrieves the decryption key for a specific segment.
+  rpc GetSegmentKey(GetSegmentKeyRequest) returns (GetSegmentKeyResponse);
+
+  // GetAudioTracks lists available audio options for a piece of media.
+  rpc GetAudioTracks(GetAudioTracksRequest) returns (GetAudioTracksResponse);
+
+  // GetSubtitleTracks lists available subtitle options.
+  rpc GetSubtitleTracks(GetSubtitleTracksRequest) returns (GetSubtitleTracksResponse);
+
+  // --- Downloads ---
+
+  // RequestDownload initiates an MKV download of a media file.
+  rpc RequestDownload(RequestDownloadRequest) returns (RequestDownloadResponse);
+
+  // GetDownloadStream returns the raw MKV file data in chunks.
+  rpc GetDownloadStream(GetDownloadStreamRequest) returns (stream GetDownloadStreamResponse);
+}
+
+// --- Session Messages ---
+
+message NegotiateSessionRequest {
+  org.hikari.common.v1.MediaId media_id = 1;
+  DeviceInfo device_info = 2;
+
+  // Preferred initial tracks
+  optional string preferred_audio_language = 3;
+  optional string preferred_subtitle_language = 4;
+}
+
+message NegotiateSessionResponse {
+  PlaybackSession session = 1;
+  HLSMasterPlaylist master_playlist = 2;
+
+  // Any session-wide protection parameters
+  optional string protection_info = 3;
+}
+
+message SessionHeartbeatRequest {
+  org.hikari.common.v1.Uuid session_id = 1;
+  PlaybackState current_state = 2;
+  HikariAuthToken token = 3;
+}
+
+message SessionHeartbeatResponse {
+  SessionLease lease = 1;
+
+  // Optional: commands from server (e.g., "STOP", "SEEK", "CHANGE_QUALITY")
+  optional string command = 2;
+}
+
+message CloseSessionRequest {
+  org.hikari.common.v1.Uuid session_id = 1;
+  HikariAuthToken token = 2;
+}
+
+message CloseSessionResponse {
+  bool success = 1;
+}
+
+// --- Content Messages ---
+
+message GetSegmentKeyRequest {
+  org.hikari.common.v1.Uuid session_id = 1;
+  string segment_id = 2;
+  HikariAuthToken token = 3;
+}
+
+message GetSegmentKeyResponse {
+  SegmentKey key = 1;
+}
+
+message GetAudioTracksRequest {
+  org.hikari.common.v1.MediaId media_id = 1;
+}
+
+message GetAudioTracksResponse {
+  repeated AudioTrack tracks = 1;
+}
+
+message GetSubtitleTracksRequest {
+  org.hikari.common.v1.MediaId media_id = 1;
+}
+
+message GetSubtitleTracksResponse {
+  repeated SubtitleTrack tracks = 1;
+}
+
+// --- Download Messages ---
+
+message GetDownloadStreamRequest {
+  org.hikari.common.v1.Uuid download_id = 1;
+  HikariAuthToken token = 2;
+}

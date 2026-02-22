@@ -1,0 +1,293 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Wednesday, 4th February 2026 4:33:19 pm
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Wednesday, 4th February 2026 4:39:03 pm
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+
+package org.hikari.media.v1;
+
+import "org/hikari/common/v1/identifiers.proto";
+import "org/hikari/common/v1/pagination.proto";
+import "org/hikari/media/v1/collection.proto";
+import "org/hikari/media/v1/media.proto";
+import "org/hikari/media/v1/music.proto";
+import "org/hikari/media/v1/series.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Media.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/media/v1";
+option java_outer_classname = "MediaServiceProto";
+option java_package = "org.hikari.proto.media.v1";
+
+service MediaService {
+  // Media Operations
+  rpc GetMedia(GetMediaRequest) returns (GetMediaResponse);
+  rpc ListMedia(ListMediaRequest) returns (ListMediaResponse);
+  rpc StreamMedia(StreamMediaRequest) returns (stream StreamMediaResponse);
+
+  // Series Operations
+  rpc GetSeries(GetSeriesRequest) returns (GetSeriesResponse);
+  rpc ListSeries(ListSeriesRequest) returns (ListSeriesResponse);
+  rpc GetSeason(GetSeasonRequest) returns (GetSeasonResponse);
+  rpc ListSeasons(ListSeasonsRequest) returns (ListSeasonsResponse);
+
+  // Music Operations
+  rpc GetArtist(GetArtistRequest) returns (GetArtistResponse);
+  rpc ListArtists(ListArtistsRequest) returns (ListArtistsResponse);
+  rpc GetAlbum(GetAlbumRequest) returns (GetAlbumResponse);
+  rpc ListAlbums(ListAlbumsRequest) returns (ListAlbumsResponse);
+
+  // Collection Operations
+  rpc CreateCollection(CreateCollectionRequest) returns (CreateCollectionResponse);
+  rpc GetCollection(GetCollectionRequest) returns (GetCollectionResponse);
+  rpc UpdateCollection(UpdateCollectionRequest) returns (UpdateCollectionResponse);
+  rpc DeleteCollection(DeleteCollectionRequest) returns (DeleteCollectionResponse);
+  rpc ListCollections(ListCollectionsRequest) returns (ListCollectionsResponse);
+  rpc ListCollectionItems(ListCollectionItemsRequest) returns (ListCollectionItemsResponse);
+
+  rpc AddCollectionItem(AddCollectionItemRequest) returns (AddCollectionItemResponse);
+  rpc RemoveCollectionItem(RemoveCollectionItemRequest) returns (RemoveCollectionItemResponse);
+  rpc MoveCollectionItem(MoveCollectionItemRequest) returns (MoveCollectionItemResponse);
+}
+
+// --- Media Messages ---
+
+message GetMediaRequest {
+  org.hikari.common.v1.MediaId id = 1;
+}
+
+message GetMediaResponse {
+  Media media = 1;
+}
+
+message ListMediaRequest {
+  org.hikari.common.v1.PageRequest pagination = 1;
+
+  // Filters
+  MediaType type = 2;
+  org.hikari.common.v1.Uuid parent_id = 3; // Filter by Season/Album
+  org.hikari.common.v1.CollectionId collection_id = 4;
+  string query = 5; // Search query
+}
+
+message ListMediaResponse {
+  repeated Media items = 1;
+  string next_page_token = 2;
+  int64 total_count = 3;
+}
+
+message StreamMediaRequest {
+  org.hikari.common.v1.MediaId id = 1;
+  string quality = 2; // e.g., "1080p", "original"
+  string format = 3; // e.g., "hls", "dash", "mp4"
+  int64 start_offset_seconds = 4;
+}
+
+message StreamMediaResponse {
+  bytes chunk_data = 1;
+  // Metadata about the stream could go here (mime type, etc) in the first response
+}
+
+// --- Series Messages ---
+
+message GetSeriesRequest {
+  org.hikari.common.v1.SeriesId id = 1;
+}
+
+message GetSeriesResponse {
+  Series series = 1;
+}
+
+message ListSeriesRequest {
+  org.hikari.common.v1.PageRequest pagination = 1;
+  string query = 2;
+  repeated string genres = 3;
+}
+
+message ListSeriesResponse {
+  repeated Series items = 1;
+  string next_page_token = 2;
+  int64 total_count = 3;
+}
+
+message GetSeasonRequest {
+  org.hikari.common.v1.SeasonId id = 1;
+}
+
+message GetSeasonResponse {
+  Season season = 1;
+}
+
+message ListSeasonsRequest {
+  org.hikari.common.v1.SeriesId series_id = 1; // Required: List seasons for a specific series
+  org.hikari.common.v1.PageRequest pagination = 2;
+}
+
+message ListSeasonsResponse {
+  repeated Season items = 1;
+  string next_page_token = 2;
+  int64 total_count = 3;
+}
+
+// --- Music Messages ---
+
+message GetArtistRequest {
+  org.hikari.common.v1.ArtistId id = 1;
+}
+
+message GetArtistResponse {
+  Artist artist = 1;
+}
+
+message ListArtistsRequest {
+  org.hikari.common.v1.PageRequest pagination = 1;
+  string query = 2;
+  repeated string genres = 3;
+}
+
+message ListArtistsResponse {
+  repeated Artist items = 1;
+  string next_page_token = 2;
+  int64 total_count = 3;
+}
+
+message GetAlbumRequest {
+  org.hikari.common.v1.AlbumId id = 1;
+}
+
+message GetAlbumResponse {
+  Album album = 1;
+}
+
+message ListAlbumsRequest {
+  org.hikari.common.v1.PageRequest pagination = 1;
+  org.hikari.common.v1.ArtistId artist_id = 2; // Optional: List albums by artist
+  string query = 3;
+  repeated string genres = 4;
+}
+
+message ListAlbumsResponse {
+  repeated Album items = 1;
+  string next_page_token = 2;
+  int64 total_count = 3;
+}
+
+// --- Collection Messages ---
+
+message CreateCollectionRequest {
+  string name = 1;
+  string description = 2;
+  CollectionType type = 3;
+  CollectionPrivacy privacy = 4;
+}
+
+message CreateCollectionResponse {
+  Collection collection = 1;
+}
+
+message GetCollectionRequest {
+  org.hikari.common.v1.CollectionId id = 1;
+}
+
+message GetCollectionResponse {
+  Collection collection = 1;
+}
+
+message UpdateCollectionRequest {
+  org.hikari.common.v1.CollectionId id = 1;
+  optional string name = 2;
+  optional string description = 3;
+  optional CollectionPrivacy privacy = 4;
+  optional string smart_filter_query = 5;
+  optional string poster_url = 6;
+  optional string backdrop_url = 7;
+}
+
+message UpdateCollectionResponse {
+  Collection collection = 1;
+}
+
+message DeleteCollectionRequest {
+  org.hikari.common.v1.CollectionId id = 1;
+}
+
+message DeleteCollectionResponse {
+  bool success = 1;
+}
+
+message ListCollectionsRequest {
+  org.hikari.common.v1.PageRequest pagination = 1;
+  org.hikari.common.v1.UserId owner_id = 2; // Optional: Filter by owner
+  CollectionType type = 3; // Optional: Filter by type
+}
+
+message ListCollectionsResponse {
+  repeated Collection items = 1;
+  string next_page_token = 2;
+  int64 total_count = 3;
+}
+
+message ListCollectionItemsRequest {
+  org.hikari.common.v1.CollectionId collection_id = 1;
+  org.hikari.common.v1.PageRequest pagination = 2;
+}
+
+message ListCollectionItemsResponse {
+  repeated CollectionItem items = 1;
+  string next_page_token = 2;
+  int64 total_count = 3;
+}
+
+message AddCollectionItemRequest {
+  org.hikari.common.v1.CollectionId collection_id = 1;
+  oneof content {
+    org.hikari.common.v1.MediaId media_id = 2;
+    org.hikari.common.v1.SeriesId series_id = 3;
+    org.hikari.common.v1.SeasonId season_id = 4;
+    org.hikari.common.v1.ArtistId artist_id = 5;
+    org.hikari.common.v1.AlbumId album_id = 6;
+  }
+}
+
+message AddCollectionItemResponse {
+  CollectionItem item = 1;
+}
+
+message RemoveCollectionItemRequest {
+  org.hikari.common.v1.CollectionId collection_id = 1;
+  org.hikari.common.v1.Uuid item_id = 2; // The ID of the CollectionItem, not the media ID
+}
+
+message RemoveCollectionItemResponse {
+  bool success = 1;
+}
+
+message MoveCollectionItemRequest {
+  org.hikari.common.v1.CollectionId collection_id = 1;
+  org.hikari.common.v1.Uuid item_id = 2;
+  int32 new_position = 3; // 0-indexed
+}
+
+message MoveCollectionItemResponse {
+  bool success = 1;
+}

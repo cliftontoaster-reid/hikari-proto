@@ -1,0 +1,75 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Sunday, 22nd February 2026 1:53:39 am
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Sunday, 22nd February 2026 1:53:47 am
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+
+package org.hikari.notifications.v1;
+
+import "org/hikari/common/v1/identifiers.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Notifications.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/notifications/v1";
+option java_outer_classname = "ChannelProto";
+option java_package = "org.hikari.proto.notifications.v1";
+
+// NotificationChannel defines a target for a notification
+message NotificationChannel {
+  org.hikari.common.v1.Uuid id = 1;
+  org.hikari.common.v1.UserId user_id = 2;
+  string name = 3; // e.g., "My iPhone", "Primary Email"
+
+  bool enabled = 4;
+
+  oneof target {
+    MobilePushConfig mobile_push = 5;
+    EmailConfig email = 6;
+    WebhookConfig webhook = 7;
+  }
+}
+
+// MobilePushConfig targets mobile devices via FCM or APNs
+message MobilePushConfig {
+  enum PushProvider {
+    PUSH_PROVIDER_UNSPECIFIED = 0;
+    PUSH_PROVIDER_FCM = 1; // Firebase Cloud Messaging (Android/iOS)
+    PUSH_PROVIDER_APNS = 2; // Apple Push Notification service
+  }
+  PushProvider provider = 1;
+  string token = 2; // Device registration token
+  string device_model = 3;
+}
+
+// EmailConfig targets email addresses
+message EmailConfig {
+  string email_address = 1;
+  bool verified = 2;
+}
+
+// WebhookConfig targets external HTTP endpoints
+message WebhookConfig {
+  string url = 1;
+  string secret = 2; // Used for signing payloads
+  map<string, string> headers = 3; // Custom headers
+}

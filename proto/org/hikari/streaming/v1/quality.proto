@@ -1,0 +1,75 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Sunday, 22nd February 2026 1:38:06 am
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Sunday, 22nd February 2026 1:38:56 am
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+
+package org.hikari.streaming.v1;
+
+option csharp_namespace = "Org.Hikari.Proto.Streaming.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/streaming/v1";
+option java_outer_classname = "QualityProto";
+option java_package = "org.hikari.proto.streaming.v1";
+
+// QualityProfile defines standardized quality levels.
+enum QualityProfile {
+  QUALITY_PROFILE_UNSPECIFIED = 0;
+  QUALITY_PROFILE_AUTO = 1;
+  QUALITY_PROFILE_240P = 2;
+  QUALITY_PROFILE_360P = 3;
+  QUALITY_PROFILE_480P = 4;
+  QUALITY_PROFILE_720P = 5;
+  QUALITY_PROFILE_1080P = 6;
+  QUALITY_PROFILE_1440P = 7;
+  QUALITY_PROFILE_2160P = 8; // 4K
+}
+
+// BitrateProfile specifies detailed encoding constraints.
+message BitrateProfile {
+  string profile_id = 1;
+  int32 width = 2;
+  int32 height = 3;
+
+  string video_codec = 4;
+  int64 min_bitrate_kbps = 5;
+  int64 target_bitrate_kbps = 6;
+  int64 max_bitrate_kbps = 7;
+
+  double framerate = 8;
+  int32 audio_bitrate_kbps = 9;
+}
+
+// AdaptiveBitrateConfig controls how the client/server handles quality switching.
+message AdaptiveBitrateConfig {
+  bool enable_auto_quality = 1;
+
+  int64 global_min_bitrate_kbps = 2;
+  int64 global_max_bitrate_kbps = 3;
+
+  bool network_adaptation_enabled = 4;
+  int32 buffer_target_seconds = 5; // How many seconds of video to buffer
+
+  // Percentage change in bandwidth required to trigger a quality switch (e.g., 0.2 for 20%)
+  double quality_switch_threshold = 6;
+}

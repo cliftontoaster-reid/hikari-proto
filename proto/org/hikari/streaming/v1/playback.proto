@@ -1,0 +1,104 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Sunday, 22nd February 2026 1:37:56 am
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Sunday, 22nd February 2026 1:38:48 am
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+
+package org.hikari.streaming.v1;
+
+import "google/protobuf/timestamp.proto";
+import "org/hikari/common/v1/identifiers.proto";
+import "org/hikari/streaming/v1/protection.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Streaming.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/streaming/v1";
+option java_outer_classname = "PlaybackProto";
+option java_package = "org.hikari.proto.streaming.v1";
+
+// PlaybackSession represents a single active playback instance.
+message PlaybackSession {
+  org.hikari.common.v1.Uuid session_id = 1;
+  org.hikari.common.v1.MediaId media_id = 2;
+  org.hikari.common.v1.UserId user_id = 3;
+
+  DeviceInfo device_info = 4;
+
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp last_heartbeat_at = 6;
+  google.protobuf.Timestamp expires_at = 7;
+
+  PlaybackState current_state = 8;
+
+  // Track selections
+  string selected_audio_track_id = 9;
+  string selected_subtitle_track_id = 10;
+  string current_variant_id = 11;
+
+  // Authorization
+  HikariAuthToken session_token = 12;
+}
+
+// PlaybackState tracks the current progress and status of playback.
+message PlaybackState {
+  double position_seconds = 1;
+  double duration_seconds = 2;
+  double playback_rate = 3; // e.g., 1.0, 1.5, 2.0
+  double buffered_seconds = 4;
+
+  string current_variant_id = 5;
+  bool is_paused = 6;
+  bool is_buffering = 7;
+
+  google.protobuf.Timestamp last_updated_at = 8;
+}
+
+// DeviceInfo identifies the playback device and its capabilities.
+message DeviceInfo {
+  string device_id = 1;
+  string device_name = 2;
+
+  enum DeviceType {
+    DEVICE_TYPE_UNSPECIFIED = 0;
+    DEVICE_TYPE_WEB = 1;
+    DEVICE_TYPE_IOS = 2;
+    DEVICE_TYPE_ANDROID = 3;
+    DEVICE_TYPE_TVOS = 4;
+    DEVICE_TYPE_ANDROID_TV = 5;
+    DEVICE_TYPE_DESKTOP = 6;
+    DEVICE_TYPE_ROKU = 7;
+    DEVICE_TYPE_FIRETV = 8;
+  }
+  DeviceType device_type = 3;
+
+  string user_agent = 4;
+  NetworkInfo network_info = 5;
+
+  // Capability flags
+  repeated string supported_video_codecs = 6; // e.g., ["h264", "hevc", "av1"]
+  repeated string supported_audio_codecs = 7; // e.g., ["aac", "ac3", "opus"]
+  bool supports_hdr = 8;
+  bool supports_4k = 9;
+
+  string app_version = 10;
+}

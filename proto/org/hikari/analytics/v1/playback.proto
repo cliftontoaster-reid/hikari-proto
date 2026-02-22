@@ -1,0 +1,121 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Wednesday, 4th February 2026
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+
+package org.hikari.analytics.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/duration.proto";
+import "org/hikari/common/v1/identifiers.proto";
+import "org/hikari/common/v1/common.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Analytics.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/analytics/v1";
+option java_outer_classname = "PlaybackProto";
+option java_package = "org.hikari.proto.analytics.v1";
+
+// PlaybackSession represents a single viewing/listening session
+message PlaybackSession {
+  org.hikari.common.v1.Uuid id = 1; // Unique session ID
+  org.hikari.common.v1.UserId user_id = 2;
+  org.hikari.common.v1.MediaId media_id = 3;
+
+  // Client information
+  org.hikari.common.v1.ClientInfo client_info = 4;
+  string device_id = 5; // e.g., "iphone-12", "living-room-roku"
+  string ip_address = 6;
+
+  // Session lifecycle
+  google.protobuf.Timestamp started_at = 7;
+  google.protobuf.Timestamp ended_at = 8;
+  google.protobuf.Duration duration_watched = 9;
+
+  // Media progress
+  google.protobuf.Duration start_position = 10; // Where playback began
+  google.protobuf.Duration end_position = 11; // Where playback ended
+  google.protobuf.Duration total_duration = 12; // Total duration of the media
+
+  // Completion status
+  enum CompletionStatus {
+    COMPLETION_STATUS_UNSPECIFIED = 0;
+    COMPLETION_STATUS_IN_PROGRESS = 1; // Still watching
+    COMPLETION_STATUS_COMPLETED = 2; // Watched to end
+    COMPLETION_STATUS_ABANDONED = 3; // Stopped before end
+  }
+  CompletionStatus completion_status = 13;
+}
+
+// PlaybackEvent represents a discrete action during playback
+message PlaybackEvent {
+  org.hikari.common.v1.Uuid session_id = 1; // Reference to the session
+  
+  enum EventType {
+    EVENT_TYPE_UNSPECIFIED = 0;
+    EVENT_TYPE_PLAY = 1;
+    EVENT_TYPE_PAUSE = 2;
+    EVENT_TYPE_RESUME = 3;
+    EVENT_TYPE_SEEK = 4;
+    EVENT_TYPE_STOP = 5;
+    EVENT_TYPE_QUALITY_CHANGE = 6;
+    EVENT_TYPE_AUDIO_TRACK_CHANGE = 7;
+    EVENT_TYPE_SUBTITLE_CHANGE = 8;
+    EVENT_TYPE_BUFFER_START = 9;
+    EVENT_TYPE_BUFFER_END = 10;
+    EVENT_TYPE_ERROR = 11;
+  }
+  EventType type = 2;
+
+  google.protobuf.Timestamp timestamp = 3;
+  google.protobuf.Duration media_position = 4; // Position in media when event occurred
+
+  // Event-specific data
+  optional string quality_level = 5; // For QUALITY_CHANGE (e.g., "1080p", "720p")
+  optional string audio_track_language = 6; // For AUDIO_TRACK_CHANGE
+  optional string subtitle_language = 7; // For SUBTITLE_CHANGE
+  optional string error_message = 8; // For ERROR events
+}
+
+// PlaybackState captures the current state of playback at a moment in time
+message PlaybackState {
+  org.hikari.common.v1.Uuid session_id = 1;
+  google.protobuf.Timestamp captured_at = 2;
+
+  google.protobuf.Duration current_position = 3;
+  string current_quality = 4;
+  string current_audio_track = 5;
+  optional string current_subtitle = 6;
+
+  enum PlayState {
+    PLAY_STATE_UNSPECIFIED = 0;
+    PLAY_STATE_PLAYING = 1;
+    PLAY_STATE_PAUSED = 2;
+    PLAY_STATE_BUFFERING = 3;
+    PLAY_STATE_STOPPED = 4;
+  }
+  PlayState state = 7;
+
+  // Network metrics at this moment
+  int32 bandwidth_mbps = 8;
+  int32 buffer_health_percent = 9; // 0-100
+}

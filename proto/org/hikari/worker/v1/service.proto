@@ -1,0 +1,258 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Sunday, 22nd February 2026 12:17:53 am
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Sunday, 22nd February 2026 1:57:48 am
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+
+package org.hikari.worker.v1;
+
+import "google/protobuf/timestamp.proto";
+import "org/hikari/common/v1/identifiers.proto";
+import "org/hikari/common/v1/pagination.proto";
+import "org/hikari/jobs/v1/job.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Worker.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/worker/v1";
+option java_outer_classname = "WorkerServiceProto";
+option java_package = "org.hikari.proto.worker.v1";
+
+service WorkerService {
+  // --- Job Management ---
+  rpc CreateJob(CreateJobRequest) returns (CreateJobResponse);
+  rpc GetJob(GetJobRequest) returns (GetJobResponse);
+  rpc ListJobs(ListJobsRequest) returns (ListJobsResponse);
+  rpc CancelJob(CancelJobRequest) returns (CancelJobResponse);
+  rpc RetryJob(RetryJobRequest) returns (RetryJobResponse);
+
+  // --- Job Monitoring ---
+  rpc WatchJob(WatchJobRequest) returns (stream WatchJobResponse); // Stream job updates
+  rpc GetJobLogs(GetJobLogsRequest) returns (GetJobLogsResponse);
+
+  // --- Worker Management ---
+  rpc RegisterWorker(RegisterWorkerRequest) returns (RegisterWorkerResponse);
+  rpc GetWorkerStatus(GetWorkerStatusRequest) returns (GetWorkerStatusResponse);
+  rpc ListWorkers(ListWorkersRequest) returns (ListWorkersResponse);
+
+  // --- Job Scheduling ---
+  rpc ScheduleJob(ScheduleJobRequest) returns (ScheduleJobResponse);
+  rpc ListScheduledJobs(ListScheduledJobsRequest) returns (ListScheduledJobsResponse);
+}
+
+// --- Job Management Messages ---
+
+message CreateJobRequest {
+  org.hikari.jobs.v1.JobType type = 1;
+  org.hikari.jobs.v1.JobPriority priority = 2;
+
+  optional org.hikari.common.v1.Uuid target_id = 3; // Media/Location ID
+  optional org.hikari.common.v1.UserId requested_by = 4;
+
+  map<string, string> parameters = 5;
+
+  optional int32 timeout_seconds = 6;
+  optional int32 max_attempts = 7;
+
+  optional google.protobuf.Timestamp scheduled_for = 8; // Leave empty for immediate execution
+}
+
+message CreateJobResponse {
+  org.hikari.jobs.v1.Job job = 1;
+}
+
+message GetJobRequest {
+  org.hikari.common.v1.Uuid id = 1;
+}
+
+message GetJobResponse {
+  org.hikari.jobs.v1.Job job = 1;
+}
+
+message ListJobsRequest {
+  org.hikari.common.v1.PageRequest pagination = 1;
+
+  // Filters
+  optional org.hikari.jobs.v1.JobType type = 2;
+  optional org.hikari.jobs.v1.JobStatus status = 3;
+  optional org.hikari.jobs.v1.JobPriority priority = 4;
+  optional org.hikari.common.v1.Uuid target_id = 5;
+  optional org.hikari.common.v1.UserId requested_by = 6;
+
+  // Time range filters
+  optional google.protobuf.Timestamp created_after = 7;
+  optional google.protobuf.Timestamp created_before = 8;
+}
+
+message ListJobsResponse {
+  repeated org.hikari.jobs.v1.Job items = 1;
+  string next_page_token = 2;
+  int64 total_count = 3;
+}
+
+message CancelJobRequest {
+  org.hikari.common.v1.Uuid id = 1;
+  optional string reason = 2;
+}
+
+message CancelJobResponse {
+  org.hikari.jobs.v1.Job job = 1;
+}
+
+message RetryJobRequest {
+  org.hikari.common.v1.Uuid id = 1;
+  optional int32 max_attempts = 2;
+}
+
+message RetryJobResponse {
+  org.hikari.jobs.v1.Job job = 1;
+}
+
+// --- Job Monitoring Messages ---
+
+message WatchJobRequest {
+  org.hikari.common.v1.Uuid id = 1;
+}
+
+message WatchJobResponse {
+  org.hikari.jobs.v1.Job job = 1;
+  string event = 2; // "status_changed", "progress_updated", "completed", "failed"
+}
+
+message GetJobLogsRequest {
+  org.hikari.common.v1.Uuid job_id = 1;
+  org.hikari.common.v1.PageRequest pagination = 2;
+
+  optional string level = 3; // "DEBUG", "INFO", "WARN", "ERROR"
+}
+
+message GetJobLogsResponse {
+  message LogEntry {
+    google.protobuf.Timestamp timestamp = 1;
+    string level = 2;
+    string message = 3;
+  }
+
+  repeated LogEntry items = 1;
+  string next_page_token = 2;
+  int64 total_count = 3;
+}
+
+// --- Worker Management Messages ---
+
+message RegisterWorkerRequest {
+  string worker_id = 1;
+  string hostname = 2;
+
+  // Worker capabilities
+  repeated org.hikari.jobs.v1.JobType supported_job_types = 3;
+  int32 max_concurrent_jobs = 4;
+
+  // Resource info
+  int32 cpu_cores = 5;
+  int64 memory_bytes = 6;
+  string gpu_info = 7; // Optional GPU details
+
+  // Status
+  string version = 8; // Worker/Agent version
+}
+
+message RegisterWorkerResponse {
+  string worker_id = 1;
+  bool registered = 2;
+}
+
+message GetWorkerStatusRequest {
+  string worker_id = 1;
+}
+
+message GetWorkerStatusResponse {
+  string worker_id = 1;
+  string hostname = 2;
+  bool is_online = 3;
+  int32 active_job_count = 4;
+  int32 max_concurrent_jobs = 5;
+
+  int32 cpu_cores = 6;
+  int64 memory_bytes = 7;
+
+  google.protobuf.Timestamp last_heartbeat = 8;
+  google.protobuf.Timestamp registered_at = 9;
+
+  // Stats
+  int64 total_jobs_completed = 10;
+  int64 total_jobs_failed = 11;
+  double average_job_duration_seconds = 12;
+}
+
+message ListWorkersRequest {
+  org.hikari.common.v1.PageRequest pagination = 1;
+
+  optional bool online_only = 2;
+  optional org.hikari.jobs.v1.JobType filter_by_job_type = 3;
+}
+
+message ListWorkersResponse {
+  repeated GetWorkerStatusResponse items = 1;
+  string next_page_token = 2;
+  int64 total_count = 3;
+}
+
+// --- Job Scheduling Messages ---
+
+message ScheduleJobRequest {
+  org.hikari.jobs.v1.JobType type = 1;
+  org.hikari.jobs.v1.JobPriority priority = 2;
+  map<string, string> parameters = 3;
+
+  google.protobuf.Timestamp scheduled_for = 4;
+
+  optional string cron_expression = 5; // For recurring jobs (e.g., "0 2 * * *")
+  optional bool recurring = 6; // If true, creates recurring job
+}
+
+message ScheduleJobResponse {
+  org.hikari.common.v1.Uuid job_id = 1;
+  google.protobuf.Timestamp scheduled_for = 2;
+}
+
+message ListScheduledJobsRequest {
+  org.hikari.common.v1.PageRequest pagination = 1;
+
+  optional org.hikari.jobs.v1.JobType type = 2;
+  optional bool recurring_only = 3;
+}
+
+message ListScheduledJobsResponse {
+  message ScheduledJob {
+    org.hikari.common.v1.Uuid id = 1;
+    org.hikari.jobs.v1.JobType type = 2;
+    google.protobuf.Timestamp scheduled_for = 3;
+    optional string cron_expression = 4;
+    bool recurring = 5;
+    int64 execution_count = 6;
+  }
+
+  repeated ScheduledJob items = 1;
+  string next_page_token = 2;
+  int64 total_count = 3;
+}

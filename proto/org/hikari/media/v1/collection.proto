@@ -1,0 +1,91 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Wednesday, 4th February 2026 4:38:16 pm
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Wednesday, 4th February 2026 4:48:46 pm
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+
+package org.hikari.media.v1;
+
+import "google/protobuf/timestamp.proto";
+import "org/hikari/common/v1/identifiers.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Media.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/media/v1";
+option java_outer_classname = "CollectionProto";
+option java_package = "org.hikari.proto.media.v1";
+
+enum CollectionType {
+  COLLECTION_TYPE_UNSPECIFIED = 0;
+  COLLECTION_TYPE_PLAYLIST = 1; // User created list
+  COLLECTION_TYPE_BOX_SET = 2; // Static metadata collection (e.g. "The Matrix Collection")
+  COLLECTION_TYPE_SMART = 3; // Dynamic rule-based (e.g. "Recently Added Movies")
+}
+
+enum CollectionPrivacy {
+  COLLECTION_PRIVACY_UNSPECIFIED = 0;
+  COLLECTION_PRIVACY_PRIVATE = 1; // Only owner
+  COLLECTION_PRIVACY_PUBLIC = 2; // All users
+  COLLECTION_PRIVACY_SHARED = 3; // Specific users/groups
+}
+
+message Collection {
+  org.hikari.common.v1.CollectionId id = 1;
+  optional org.hikari.common.v1.UserId owner_id = 2; // Null/Empty for system collections
+
+  string name = 3;
+  string description = 4;
+
+  CollectionType type = 5;
+  CollectionPrivacy privacy = 6;
+
+  // For Smart Collections
+  optional string smart_filter_query = 7;
+
+  // Display preferences
+  string poster_url = 8;
+  string backdrop_url = 9;
+
+  int32 item_count = 10;
+
+  google.protobuf.Timestamp created_at = 11;
+  google.protobuf.Timestamp updated_at = 12;
+}
+
+message CollectionItem {
+  org.hikari.common.v1.Uuid id = 1; // Unique ID for this entry in the list
+  org.hikari.common.v1.CollectionId collection_id = 2;
+
+  // The content
+  oneof content {
+    org.hikari.common.v1.MediaId media_id = 3;
+    org.hikari.common.v1.SeriesId series_id = 4;
+    org.hikari.common.v1.SeasonId season_id = 5;
+    org.hikari.common.v1.ArtistId artist_id = 6;
+    org.hikari.common.v1.AlbumId album_id = 7;
+  }
+
+  int32 order = 8;
+  google.protobuf.Timestamp added_at = 9;
+  org.hikari.common.v1.UserId added_by = 10;
+}

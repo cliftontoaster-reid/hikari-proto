@@ -1,0 +1,79 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Sunday, 22nd February 2026 1:38:24 am
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Sunday, 22nd February 2026 1:38:44 am
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+
+package org.hikari.streaming.v1;
+
+import "google/protobuf/timestamp.proto";
+import "org/hikari/common/v1/identifiers.proto";
+import "org/hikari/streaming/v1/protection.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Streaming.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/streaming/v1";
+option java_outer_classname = "DownloadProto";
+option java_package = "org.hikari.proto.streaming.v1";
+
+// RequestDownloadRequest is sent to initiate an MKV download.
+message RequestDownloadRequest {
+  org.hikari.common.v1.MediaId media_id = 1;
+
+  // Which tracks to include in the MKV container
+  repeated string audio_track_ids = 2;
+  repeated string subtitle_track_ids = 3;
+
+  HikariAuthToken session_token = 4;
+}
+
+// RequestDownloadResponse returns the session info for a file download.
+message RequestDownloadResponse {
+  org.hikari.common.v1.Uuid download_id = 1;
+  org.hikari.common.v1.MediaId media_id = 2;
+  org.hikari.common.v1.UserId user_id = 3;
+
+  int64 total_bytes = 4;
+  int64 bytes_streamed = 5;
+
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp expires_at = 7;
+
+  enum DownloadStatus {
+    DOWNLOAD_STATUS_UNSPECIFIED = 0;
+    DOWNLOAD_STATUS_PREPARING = 1;
+    DOWNLOAD_STATUS_STREAMING = 2;
+    DOWNLOAD_STATUS_COMPLETED = 3;
+    DOWNLOAD_STATUS_FAILED = 4;
+  }
+  DownloadStatus status = 8;
+
+  string error_message = 9;
+}
+
+// GetDownloadStreamResponse is used for streaming the raw file data back to the client.
+message GetDownloadStreamResponse {
+  bytes data = 1;
+  int64 offset = 2;
+  bool is_final = 3;
+}

@@ -1,0 +1,198 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Wednesday, 4th February 2026 4:55:28 pm
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Sunday, 22nd February 2026 1:57:37 am
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+
+package org.hikari.users.v1;
+
+import "org/hikari/common/v1/identifiers.proto";
+import "org/hikari/common/v1/pagination.proto";
+import "org/hikari/users/v1/group.proto";
+import "org/hikari/users/v1/user.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Users.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/users/v1";
+option java_outer_classname = "UsersServiceProto";
+option java_package = "org.hikari.proto.users.v1";
+
+service UsersService {
+  // User Operations
+  rpc GetUser(GetUserRequest) returns (GetUserResponse);
+  rpc UpdateUser(UpdateUserRequest) returns (UpdateUserResponse);
+  rpc DeleteUser(DeleteUserRequest) returns (DeleteUserResponse);
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+  rpc GetUserByUsername(GetUserByUsernameRequest) returns (GetUserByUsernameResponse);
+
+  // Group Operations
+  rpc CreateGroup(CreateGroupRequest) returns (CreateGroupResponse);
+  rpc GetGroup(GetGroupRequest) returns (GetGroupResponse);
+  rpc UpdateGroup(UpdateGroupRequest) returns (UpdateGroupResponse);
+  rpc DeleteGroup(DeleteGroupRequest) returns (DeleteGroupResponse);
+  rpc ListGroups(ListGroupsRequest) returns (ListGroupsResponse);
+
+  // Group Membership Operations
+  rpc AddGroupMember(AddGroupMemberRequest) returns (AddGroupMemberResponse);
+  rpc RemoveGroupMember(RemoveGroupMemberRequest) returns (RemoveGroupMemberResponse);
+  rpc ListGroupMembers(ListGroupMembersRequest) returns (ListGroupMembersResponse);
+}
+
+// --- User Messages ---
+
+message GetUserRequest {
+  org.hikari.common.v1.UserId id = 1;
+}
+
+message GetUserByUsernameRequest {
+  string username = 1;
+}
+
+message GetUserByUsernameResponse {
+  User user = 1;
+}
+
+message GetUserResponse {
+  User user = 1;
+}
+
+message UpdateUserRequest {
+  org.hikari.common.v1.UserId id = 1;
+  optional string display_name = 2;
+  optional string avatar_url = 3;
+  optional string bio = 4;
+  optional string locale = 5;
+  optional string theme = 6;
+  // Sensitive fields like email/password usually handled via Auth service or specific flows
+}
+
+message UpdateUserResponse {
+  User user = 1;
+}
+
+message DeleteUserRequest {
+  org.hikari.common.v1.UserId id = 1;
+}
+
+message DeleteUserResponse {
+  bool success = 1;
+}
+
+message ListUsersRequest {
+  org.hikari.common.v1.PageRequest pagination = 1;
+  string query = 2; // Search by username/display name
+}
+
+message ListUsersResponse {
+  repeated User items = 1;
+  string next_page_token = 2;
+  int64 total_count = 3;
+}
+
+// --- Group Messages ---
+
+message CreateGroupRequest {
+  string name = 1;
+  string description = 2;
+  Group.GroupType type = 3;
+  Group.GroupVisibility visibility = 4;
+  string icon_url = 5;
+}
+
+message CreateGroupResponse {
+  Group group = 1;
+}
+
+message GetGroupRequest {
+  org.hikari.common.v1.GroupId id = 1;
+}
+
+message GetGroupResponse {
+  Group group = 1;
+}
+
+message UpdateGroupRequest {
+  org.hikari.common.v1.GroupId id = 1;
+  optional string name = 2;
+  optional string description = 3;
+  optional Group.GroupType type = 4;
+  optional Group.GroupVisibility visibility = 5;
+  optional string icon_url = 6;
+  optional int32 max_members = 7;
+}
+
+message UpdateGroupResponse {
+  Group group = 1;
+}
+
+message DeleteGroupRequest {
+  org.hikari.common.v1.GroupId id = 1;
+}
+
+message DeleteGroupResponse {
+  bool success = 1;
+}
+
+message ListGroupsRequest {
+  org.hikari.common.v1.PageRequest pagination = 1;
+  org.hikari.common.v1.UserId owner_id = 2; // Optional: List groups owned by user
+  string query = 3;
+}
+
+message ListGroupsResponse {
+  repeated Group items = 1;
+  string next_page_token = 2;
+  int64 total_count = 3;
+}
+
+// --- Membership Messages ---
+
+message AddGroupMemberRequest {
+  org.hikari.common.v1.GroupId group_id = 1;
+  org.hikari.common.v1.UserId user_id = 2;
+  // Optional: Role in group?
+}
+
+message AddGroupMemberResponse {
+  bool success = 1;
+}
+
+message RemoveGroupMemberRequest {
+  org.hikari.common.v1.GroupId group_id = 1;
+  org.hikari.common.v1.UserId user_id = 2;
+}
+
+message RemoveGroupMemberResponse {
+  bool success = 1;
+}
+
+message ListGroupMembersRequest {
+  org.hikari.common.v1.GroupId group_id = 1;
+  org.hikari.common.v1.PageRequest pagination = 2;
+}
+
+message ListGroupMembersResponse {
+  repeated User members = 1;
+  string next_page_token = 2;
+  int64 total_count = 3;
+}

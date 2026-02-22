@@ -1,0 +1,101 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Wednesday, 4th February 2026 11:09:33 pm
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Sunday, 22nd February 2026 1:39:38 am
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+
+package org.hikari.analytics.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Analytics.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/analytics/v1";
+option java_outer_classname = "SystemProto";
+option java_package = "org.hikari.proto.analytics.v1";
+
+// SystemMetric represents a snapshot of server resource usage
+message SystemMetric {
+  google.protobuf.Timestamp timestamp = 1;
+
+  // CPU metrics
+  double cpu_usage_percent = 2; // 0-100
+  int32 cpu_cores = 3;
+
+  // Memory metrics
+  int64 memory_total_bytes = 4;
+  int64 memory_used_bytes = 5;
+  double memory_usage_percent = 6; // 0-100
+
+  // Disk metrics
+  int64 disk_total_bytes = 7;
+  int64 disk_used_bytes = 8;
+  double disk_usage_percent = 9; // 0-100
+
+  // Network metrics
+  int64 network_bytes_in = 10; // Bytes received since last report
+  int64 network_bytes_out = 11; // Bytes sent since last report
+  int32 network_connections = 12; // Active connections
+}
+
+// ComponentStatus represents the health of a system component
+message ComponentStatus {
+  enum ComponentType {
+    COMPONENT_TYPE_UNSPECIFIED = 0;
+    COMPONENT_TYPE_DATABASE = 1;
+    COMPONENT_TYPE_TRANSCODER = 2;
+    COMPONENT_TYPE_SCANNER = 3; // Library scanner
+    COMPONENT_TYPE_AUTH_SERVICE = 4;
+    COMPONENT_TYPE_MEDIA_SERVICE = 5;
+    COMPONENT_TYPE_STORAGE = 6;
+    COMPONENT_TYPE_CACHE = 7;
+  }
+
+  enum HealthStatus {
+    HEALTH_STATUS_UNSPECIFIED = 0;
+    HEALTH_STATUS_HEALTHY = 1;
+    HEALTH_STATUS_DEGRADED = 2;
+    HEALTH_STATUS_UNHEALTHY = 3;
+    HEALTH_STATUS_OFFLINE = 4;
+  }
+
+  ComponentType component_type = 1;
+  HealthStatus status = 2;
+  google.protobuf.Timestamp last_checked_at = 3;
+
+  optional string error_message = 4; // If unhealthy, reason why
+  optional int32 response_time_ms = 5; // Last response time
+  optional double availability_percent = 6; // Uptime percentage (e.g., 99.9)
+}
+
+// ServiceMetrics aggregates system and component health
+message ServiceMetrics {
+  google.protobuf.Timestamp timestamp = 1;
+  SystemMetric system = 2;
+  repeated ComponentStatus components = 3;
+
+  // Summary
+  int32 active_users = 4;
+  int32 active_streams = 5;
+  int64 total_requests_served = 6;
+}

@@ -1,0 +1,93 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Wednesday, 4th February 2026 4:01:54 pm
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Wednesday, 4th February 2026 4:38:58 pm
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+
+package org.hikari.media.v1;
+
+import "google/protobuf/timestamp.proto";
+import "org/hikari/common/v1/identifiers.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Media.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/media/v1";
+option java_outer_classname = "SeriesProto";
+option java_package = "org.hikari.proto.media.v1";
+
+message Series {
+  org.hikari.common.v1.SeriesId id = 1;
+
+  string title = 2;
+  string original_title = 3;
+  string plot = 4;
+  repeated string genres = 5;
+  repeated string studios = 6;
+  string content_rating = 7;
+
+  // Status of the show
+  enum Status {
+    STATUS_UNSPECIFIED = 0;
+    STATUS_CONTINUING = 1;
+    STATUS_ENDED = 2;
+    STATUS_CANCELED = 3;
+    STATUS_PILOT = 4;
+  }
+  Status status = 8;
+
+  google.protobuf.Timestamp first_aired = 9;
+  google.protobuf.Timestamp last_aired = 10;
+
+  // Ratings
+  double rating = 11;
+  int32 vote_count = 12;
+
+  // External IDs
+  map<string, string> external_ids = 13;
+
+  // Organization
+  int32 total_seasons = 14;
+  int32 total_episodes = 15;
+
+  google.protobuf.Timestamp added_at = 16;
+  google.protobuf.Timestamp updated_at = 17;
+}
+
+message Season {
+  org.hikari.common.v1.SeasonId id = 1;
+  org.hikari.common.v1.SeriesId series_id = 2;
+
+  int32 season_number = 3; // 0 for specials usually
+  string title = 4; // "Season 1", "Book 2", etc.
+  string plot = 5;
+
+  google.protobuf.Timestamp premiere_date = 6;
+
+  int32 episode_count = 7;
+
+  // References to episodes might be handled via a query service rather than embedding strictly here,
+  // but for a full object representation, we might include IDs.
+  // For now, let's keep it lightweight.
+
+  google.protobuf.Timestamp added_at = 8;
+}

@@ -1,0 +1,112 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Sunday, 22nd February 2026 1:37:38 am
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Sunday, 22nd February 2026 1:38:52 am
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+
+package org.hikari.streaming.v1;
+
+import "google/protobuf/timestamp.proto";
+import "org/hikari/common/v1/identifiers.proto";
+import "org/hikari/permissions/v1/streaming.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Streaming.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/streaming/v1";
+option java_outer_classname = "ProtectionProto";
+option java_package = "org.hikari.proto.streaming.v1";
+
+// HikariAuthToken is the core authorization token for all streaming access.
+// It is short-lived and must be presented to access HLS segments or decryption keys.
+message HikariAuthToken {
+  org.hikari.common.v1.Uuid id = 1;
+  org.hikari.common.v1.Uuid session_id = 2;
+  org.hikari.common.v1.UserId user_id = 3;
+  string device_id = 4;
+
+  google.protobuf.Timestamp issued_at = 5;
+  google.protobuf.Timestamp expires_at = 6;
+
+  // Permissions granted to this token
+  bool can_download = 7;
+  org.hikari.permissions.v1.QualityTierRestriction.QualityTier max_quality = 8;
+
+  // Custom metadata for verification (SSID, IP hash, etc.)
+  map<string, string> metadata = 9;
+
+  // The cryptographically signed token string (if using JWT or similar)
+  string signature = 10;
+}
+
+// SegmentKey contains the decryption key for one or more segments in a session.
+message SegmentKey {
+  org.hikari.common.v1.Uuid key_id = 1;
+  org.hikari.common.v1.Uuid session_id = 2;
+
+  // The actual key data (encrypted during transit)
+  bytes key_data = 3;
+
+  enum EncryptionAlgorithm {
+    ENCRYPTION_ALGORITHM_UNSPECIFIED = 0;
+    ENCRYPTION_ALGORITHM_AES_128 = 1;
+    ENCRYPTION_ALGORITHM_AES_256 = 2;
+    ENCRYPTION_ALGORITHM_CHACHA20 = 3;
+  }
+  EncryptionAlgorithm algorithm = 4;
+
+  // Initialization Vector (IV) for the segment
+  bytes iv = 5;
+
+  google.protobuf.Timestamp expires_at = 6;
+}
+
+// SessionLease tracks the temporal "right to play" for an active session.
+// Heartbeats must be sent to keep the lease active.
+message SessionLease {
+  org.hikari.common.v1.Uuid session_id = 1;
+  google.protobuf.Timestamp expires_at = 2;
+
+  // How long the client can wait before sending another heartbeat
+  int32 heartbeat_interval_seconds = 3;
+
+  // Any updated constraints from the server
+  optional org.hikari.permissions.v1.ConcurrentStreamLimit current_limits = 4;
+}
+
+// NetworkInfo provides context for network-gated access control.
+message NetworkInfo {
+  string wifi_name = 1; // SSID
+  string ip_address = 2;
+
+  enum NetworkType {
+    NETWORK_TYPE_UNSPECIFIED = 0;
+    NETWORK_TYPE_WIFI = 1;
+    NETWORK_TYPE_ETHERNET = 2;
+    NETWORK_TYPE_CELLULAR = 3;
+  }
+  NetworkType network_type = 3;
+
+  // Optional: location info for geo-gating
+  string country_code = 4;
+  string region = 5;
+}

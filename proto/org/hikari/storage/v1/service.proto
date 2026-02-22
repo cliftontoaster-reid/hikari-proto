@@ -1,0 +1,284 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Sunday, 22nd February 2026 12:14:25 am
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Sunday, 22nd February 2026 1:36:54 am
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+
+package org.hikari.storage.v1;
+
+import "org/hikari/common/v1/identifiers.proto";
+import "org/hikari/common/v1/pagination.proto";
+import "org/hikari/storage/v1/file.proto";
+import "org/hikari/storage/v1/location.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Storage.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/storage/v1";
+option java_outer_classname = "StorageServiceProto";
+option java_package = "org.hikari.proto.storage.v1";
+
+service StorageService {
+  // --- Location Management ---
+  rpc CreateLocation(CreateLocationRequest) returns (CreateLocationResponse);
+  rpc GetLocation(GetLocationRequest) returns (GetLocationResponse);
+  rpc UpdateLocation(UpdateLocationRequest) returns (UpdateLocationResponse);
+  rpc DeleteLocation(DeleteLocationRequest) returns (DeleteLocationResponse);
+  rpc ListLocations(ListLocationsRequest) returns (ListLocationsResponse);
+  rpc CheckLocationHealth(CheckLocationHealthRequest) returns (CheckLocationHealthResponse);
+
+  // --- File Record Operations ---
+  rpc CreateFileRecord(CreateFileRecordRequest) returns (CreateFileRecordResponse);
+  rpc GetFileRecord(GetFileRecordRequest) returns (GetFileRecordResponse);
+  rpc ListFiles(ListFilesRequest) returns (ListFilesResponse);
+  rpc UpdateFileRecord(UpdateFileRecordRequest) returns (UpdateFileRecordResponse);
+  rpc DeleteFileRecord(DeleteFileRecordRequest) returns (DeleteFileRecordResponse);
+
+  // --- File Validation & Integrity ---
+  rpc ValidateFile(ValidateFileRequest) returns (ValidateFileResponse); // Verify checksum & existence
+  rpc RecalculateChecksum(RecalculateChecksumRequest) returns (RecalculateChecksumResponse);
+
+  // --- Location Synchronization ---
+  rpc SyncLocation(SyncLocationRequest) returns (stream SyncLocationResponse); // Scan for new/missing files
+  rpc ListLocationFiles(ListLocationFilesRequest) returns (ListLocationFilesResponse); // List physical files
+}
+
+// --- Location Management Messages ---
+
+message CreateLocationRequest {
+  string name = 1;
+  StorageType type = 2;
+  StorageTier tier = 3;
+  bool read_only = 4;
+
+  oneof config {
+    LocalConfig local = 5;
+    MountConfig mount = 6;
+    S3Config s3 = 7;
+  }
+}
+
+message CreateLocationResponse {
+  StorageLocation location = 1;
+}
+
+message GetLocationRequest {
+  org.hikari.common.v1.Uuid id = 1;
+}
+
+message GetLocationResponse {
+  StorageLocation location = 1;
+}
+
+message UpdateLocationRequest {
+  org.hikari.common.v1.Uuid id = 1;
+  optional string name = 2;
+  optional StorageTier tier = 3;
+  optional bool read_only = 4;
+
+  oneof config_update {
+    LocalConfig local = 5;
+    MountConfig mount = 6;
+    S3Config s3 = 7;
+  }
+}
+
+message UpdateLocationResponse {
+  StorageLocation location = 1;
+}
+
+message DeleteLocationRequest {
+  org.hikari.common.v1.Uuid id = 1;
+  bool force = 2; // Force deletion even if files exist
+}
+
+message DeleteLocationResponse {
+  bool success = 1;
+}
+
+message ListLocationsRequest {
+  org.hikari.common.v1.PageRequest pagination = 1;
+  optional StorageStatus status = 2; // Filter by status
+  optional StorageTier tier = 3; // Filter by tier
+}
+
+message ListLocationsResponse {
+  repeated StorageLocation items = 1;
+  string next_page_token = 2;
+  int64 total_count = 3;
+}
+
+message CheckLocationHealthRequest {
+  org.hikari.common.v1.Uuid id = 1;
+}
+
+message CheckLocationHealthResponse {
+  org.hikari.common.v1.Uuid location_id = 1;
+  StorageStatus status = 2;
+  int64 total_bytes = 3;
+  int64 used_bytes = 4;
+  double usage_percent = 5;
+  int64 file_count = 6;
+  string last_error = 7; // If status is OFFLINE
+}
+
+// --- File Record Messages ---
+
+message CreateFileRecordRequest {
+  org.hikari.common.v1.MediaId media_id = 1;
+  FileType type = 2;
+  int32 version = 3;
+
+  string path = 4; // Relative path within location
+  int64 size_bytes = 5;
+  string mime_type = 6;
+  string checksum = 7; // SHA256
+
+  org.hikari.common.v1.Uuid primary_location_id = 8;
+  repeated org.hikari.common.v1.Uuid backup_location_ids = 9;
+
+  optional VideoInfo video = 10;
+  repeated AudioInfo audio_tracks = 11;
+  repeated SubtitleInfo subtitles = 12;
+
+  optional string description = 13;
+}
+
+message CreateFileRecordResponse {
+  StoredFile file = 1;
+}
+
+message GetFileRecordRequest {
+  org.hikari.common.v1.Uuid id = 1;
+}
+
+message GetFileRecordResponse {
+  StoredFile file = 1;
+}
+
+message ListFilesRequest {
+  org.hikari.common.v1.PageRequest pagination = 1;
+
+  // Filters
+  optional org.hikari.common.v1.MediaId media_id = 2;
+  optional org.hikari.common.v1.Uuid location_id = 3;
+  optional FileType type = 4;
+  optional FileStatus status = 5;
+}
+
+message ListFilesResponse {
+  repeated StoredFile items = 1;
+  string next_page_token = 2;
+  int64 total_count = 3;
+}
+
+message UpdateFileRecordRequest {
+  org.hikari.common.v1.Uuid id = 1;
+
+  optional FileStatus status = 2;
+  optional string path = 3;
+  optional string checksum = 4;
+  optional int32 access_count = 5;
+
+  optional VideoInfo video = 6;
+  repeated AudioInfo audio_tracks = 7;
+  repeated SubtitleInfo subtitles = 8;
+}
+
+message UpdateFileRecordResponse {
+  StoredFile file = 1;
+}
+
+message DeleteFileRecordRequest {
+  org.hikari.common.v1.Uuid id = 1;
+  bool soft_delete = 2; // Archive instead of hard delete
+}
+
+message DeleteFileRecordResponse {
+  bool success = 1;
+}
+
+// --- File Validation Messages ---
+
+message ValidateFileRequest {
+  org.hikari.common.v1.Uuid file_id = 1;
+}
+
+message ValidateFileResponse {
+  org.hikari.common.v1.Uuid file_id = 1;
+  bool exists = 2;
+  bool checksum_valid = 3;
+  string current_checksum = 4; // If validation was performed
+  string error_message = 5; // If validation failed
+}
+
+message RecalculateChecksumRequest {
+  org.hikari.common.v1.Uuid file_id = 1;
+}
+
+message RecalculateChecksumResponse {
+  org.hikari.common.v1.Uuid file_id = 1;
+  string new_checksum = 2;
+  string previous_checksum = 3;
+  bool checksum_changed = 4;
+}
+
+// --- Location Synchronization Messages ---
+
+message SyncLocationRequest {
+  org.hikari.common.v1.Uuid location_id = 1;
+  bool recursive = 2; // Scan subdirectories
+}
+
+message SyncLocationResponse {
+  enum SyncEventType {
+    SYNC_EVENT_TYPE_UNSPECIFIED = 0;
+    SYNC_EVENT_TYPE_FILE_FOUND = 1; // New file discovered
+    SYNC_EVENT_TYPE_FILE_MISSING = 2; // File no longer exists
+    SYNC_EVENT_TYPE_FILE_UPDATED = 3; // File size/modified time changed
+    SYNC_EVENT_TYPE_SYNC_COMPLETE = 4; // Sync operation finished
+  }
+
+  SyncEventType event_type = 1;
+  optional org.hikari.common.v1.Uuid file_id = 2;
+  optional string file_path = 3;
+  optional int64 total_scanned = 4; // Final count when SYNC_COMPLETE
+}
+
+message ListLocationFilesRequest {
+  org.hikari.common.v1.Uuid location_id = 1;
+  string path_prefix = 2; // e.g., "/movies" or "s3://bucket/path"
+  org.hikari.common.v1.PageRequest pagination = 3;
+}
+
+message ListLocationFilesResponse {
+  message PhysicalFile {
+    string path = 1;
+    int64 size_bytes = 2;
+    string last_modified = 3; // ISO 8601 timestamp
+    bool is_directory = 4;
+  }
+
+  repeated PhysicalFile items = 1;
+  string next_page_token = 2;
+  int64 total_count = 3;
+}

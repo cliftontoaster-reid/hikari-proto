@@ -1,0 +1,101 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Sunday, 1st February 2026 5:11:46 pm
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Sunday, 22nd February 2026 1:55:27 am
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+package org.hikari.permissions.v1;
+
+import "google/protobuf/timestamp.proto";
+import "org/hikari/common/v1/identifiers.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Permissions.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/permissions/v1";
+option java_outer_classname = "PermissionsProto";
+option java_package = "org.hikari.proto.permissions.v1";
+
+// ObjectPermission defines who can do what on which resource
+message ObjectPermission {
+  // Unique ID for this permission entry
+  org.hikari.common.v1.Uuid id = 1;
+
+  // Subject: Who has this permission?
+  oneof subject {
+    org.hikari.common.v1.UserId user_id = 2;
+    org.hikari.common.v1.GroupId group_id = 3;
+    string wildcard = 4; // e.g., "*" for public, "guest:*" for all guests
+  }
+
+  // Object: What resource does this apply to?
+  oneof object {
+    org.hikari.common.v1.MediaId media_id = 5;
+    string media_pattern = 6; // e.g., "media:collection:action" for collections
+    string wildcard_object = 7; // e.g., "*" for all media
+  }
+
+  // Actions: What can they do?
+  repeated Action actions = 8;
+
+  // Effect: Allow or Deny (explicit deny overrides allow)
+  PermissionEffect effect = 9;
+
+  // Metadata
+  google.protobuf.Timestamp created_at = 10;
+  optional google.protobuf.Timestamp expires_at = 11; // Optional expiration (for guest access)
+  org.hikari.common.v1.UserId granted_by = 12;
+  optional string reason = 13; // Optional: "Birthday party guest access"
+}
+
+// Actions that can be performed on objects
+enum Action {
+  ACTION_UNSPECIFIED = 0;
+
+  // Media actions
+  ACTION_READ = 1; // View metadata
+  ACTION_STREAM = 2; // Watch/listen to media
+  ACTION_DOWNLOAD = 3; // Download for offline
+  ACTION_EDIT = 4; // Edit metadata
+  ACTION_DELETE = 5; // Delete media
+  ACTION_SHARE = 6; // Share with others
+
+  // Administrative actions
+  ACTION_MANAGE_PERMISSIONS = 7; // Grant/revoke access
+  ACTION_MANAGE_METADATA = 8; // Edit advanced metadata
+
+  // Wildcards
+  ACTION_ALL = 99; // All actions
+}
+
+// Whether permission allows or denies
+enum PermissionEffect {
+  PERMISSION_EFFECT_UNSPECIFIED = 0;
+  PERMISSION_EFFECT_ALLOW = 1;
+  PERMISSION_EFFECT_DENY = 2; // Explicit deny (takes precedence)
+}
+
+// Scope defines permission boundaries
+message PermissionScope {
+  repeated string resource_types = 1; // e.g., ["media", "playlist"]
+  repeated Action actions = 2;
+  map<string, string> conditions = 3; // e.g., {"max_concurrent_streams": "3"}
+}

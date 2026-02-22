@@ -1,0 +1,92 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Sunday, 22nd February 2026 1:37:47 am
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Sunday, 22nd February 2026 1:38:24 am
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+
+package org.hikari.streaming.v1;
+
+import "google/protobuf/timestamp.proto";
+import "org/hikari/common/v1/identifiers.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Streaming.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/streaming/v1";
+option java_outer_classname = "ManifestProto";
+option java_package = "org.hikari.proto.streaming.v1";
+
+// HLSMasterPlaylist represents the top-level HLS manifest.
+message HLSMasterPlaylist {
+  org.hikari.common.v1.MediaId media_id = 1;
+  repeated HLSVariant variants = 2;
+
+  string default_variant_id = 3;
+  double target_duration_seconds = 4;
+  bool is_live = 5;
+
+  google.protobuf.Timestamp generated_at = 6;
+}
+
+// HLSVariant defines a specific quality/bitrate stream within the master playlist.
+message HLSVariant {
+  string variant_id = 1;
+  int64 bitrate_kbps = 2;
+  int32 width = 3;
+  int32 height = 4;
+
+  string video_codec = 5;
+  string audio_codec = 6;
+  int32 audio_channels = 7;
+  double framerate = 8;
+
+  string playlist_url = 9; // URL to the HLSPlaylist (.m3u8) for this variant
+  int64 bandwidth_required = 10; // Total required bandwidth (video + audio)
+}
+
+// HLSPlaylist represents the media playlist for a single variant.
+message HLSPlaylist {
+  string variant_id = 1;
+  repeated HLSSegment segments = 2;
+
+  int64 sequence_number = 3;
+  double target_duration_seconds = 4;
+  bool is_endlist = 5;
+
+  google.protobuf.Timestamp last_updated_at = 6;
+}
+
+// HLSSegment represents an individual video or audio chunk.
+message HLSSegment {
+  string segment_id = 1;
+  int64 sequence_number = 2;
+  double duration_seconds = 3;
+
+  string uri = 4; // Absolute or relative URL to the segment file
+
+  // Custom protection metadata
+  optional org.hikari.common.v1.Uuid key_id = 5;
+
+  // Optional: for byte-range support in single-file formats
+  optional int64 byte_offset = 6;
+  optional int64 byte_length = 7;
+}

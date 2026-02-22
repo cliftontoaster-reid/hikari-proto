@@ -1,0 +1,121 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Saturday, 24th January 2026 10:35:55 am
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Monday, 26th January 2026 9:53:55 am
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+package org.hikari.auth.v1;
+
+import "org/hikari/auth/v1/credentials.proto";
+import "org/hikari/auth/v1/security.proto";
+import "org/hikari/common/v1/common.proto";
+import "org/hikari/common/v1/identifiers.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Auth.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/auth/v1";
+option java_outer_classname = "AuthProto";
+option java_package = "org.hikari.proto.auth.v1";
+
+message LoginRequest {
+  oneof identifier {
+    string username = 1;
+    string email = 2;
+  }
+  string password = 3;
+  org.hikari.common.v1.ClientInfo metadata = 4;
+}
+
+message LoginResponse {
+  oneof res {
+    Credentials creds = 1;
+    VerificationRequest verification = 2;
+  }
+}
+
+message ContinueLoginRequest {
+  VerificationResponse res = 1;
+}
+
+message ContinueLoginResponse {
+  oneof res {
+    Credentials creds = 1;
+    VerificationRequest verification = 2;
+  }
+}
+
+message RefreshRequest {
+  Token refresh = 1;
+  org.hikari.common.v1.ClientInfo metadata = 2;
+}
+
+message RefreshResponse {
+  Credentials creds = 1;
+}
+
+message RegisterRequest {
+  string username = 1;
+  string email = 2;
+  string password = 3;
+  string display_name = 4;
+}
+
+message RegisterResponse {
+  org.hikari.common.v1.Uuid user_id = 1;
+  Credentials creds = 2;
+}
+
+message VerifyRequest {
+  string token = 1;
+}
+
+message VerifyResponse {
+  Token token = 1;
+  bool is_refresh = 2;
+  repeated string scopes = 3;
+}
+
+message RevokeRequest {
+  Token token = 1;
+}
+
+message RevokeResponse {
+  bool revoked = 1;
+}
+
+message LogoutRequest {
+  Token token = 1;
+}
+
+message LogoutResponse {
+  bool revoked = 1;
+}
+
+service AuthService {
+  rpc Login(LoginRequest) returns (LoginResponse);
+  rpc ContinueLogin(ContinueLoginRequest) returns (ContinueLoginResponse);
+  rpc Refresh(RefreshRequest) returns (RefreshResponse);
+  rpc Register(RegisterRequest) returns (RegisterResponse);
+  rpc Verify(VerifyRequest) returns (VerifyResponse);
+  rpc Revoke(RevokeRequest) returns (RevokeResponse);
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+}

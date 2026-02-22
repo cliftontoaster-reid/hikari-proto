@@ -1,0 +1,210 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Sunday, 22nd February 2026 12:14:50 am
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Sunday, 22nd February 2026 1:36:32 am
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+
+package org.hikari.jobs.v1;
+
+import "google/protobuf/timestamp.proto";
+import "org/hikari/common/v1/identifiers.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Jobs.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/jobs/v1";
+option java_outer_classname = "JobsProto";
+option java_package = "org.hikari.proto.jobs.v1";
+
+enum JobType {
+  JOB_TYPE_UNSPECIFIED = 0;
+  JOB_TYPE_TRANSCODE = 1; // Transcode media to alternate format/quality
+  JOB_TYPE_EXTRACT_METADATA = 2; // Extract metadata from media file
+  JOB_TYPE_GENERATE_THUMBNAIL = 3; // Generate poster/thumbnail
+  JOB_TYPE_SCAN_LIBRARY = 4; // Scan storage location for new files
+  JOB_TYPE_VERIFY_INTEGRITY = 5; // Check file checksums
+  JOB_TYPE_CLEANUP = 6; // Remove orphaned files/records
+  JOB_TYPE_PHOTO_DNA_QUERY = 7; // Photo DNA matching and CSAM detection
+  JOB_TYPE_CUSTOM = 8; // Custom plugin-defined job
+}
+
+enum JobStatus {
+  JOB_STATUS_UNSPECIFIED = 0;
+  JOB_STATUS_QUEUED = 1;
+  JOB_STATUS_RUNNING = 2;
+  JOB_STATUS_COMPLETED = 3;
+  JOB_STATUS_FAILED = 4;
+  JOB_STATUS_CANCELLED = 5;
+  JOB_STATUS_RETRYING = 6;
+}
+
+enum JobPriority {
+  JOB_PRIORITY_UNSPECIFIED = 0;
+  JOB_PRIORITY_LOW = 1;
+  JOB_PRIORITY_NORMAL = 2;
+  JOB_PRIORITY_HIGH = 3;
+  JOB_PRIORITY_CRITICAL = 4;
+}
+
+message Job {
+  org.hikari.common.v1.Uuid id = 1;
+  JobType type = 2;
+  JobStatus status = 3;
+  JobPriority priority = 4;
+
+  // Metadata
+  optional org.hikari.common.v1.Uuid target_id = 5; // Media ID, Location ID, etc.
+  optional org.hikari.common.v1.UserId requested_by = 6;
+
+  // Job configuration (flexible)
+  map<string, string> parameters = 7;
+
+  // Progress tracking
+  int32 progress_percent = 8; // 0-1000 (0.1% increments)
+  optional string progress_message = 9;
+
+  // Timing
+  google.protobuf.Timestamp created_at = 10;
+  optional google.protobuf.Timestamp started_at = 11;
+  optional google.protobuf.Timestamp completed_at = 12;
+  optional google.protobuf.Timestamp scheduled_for = 13; // For scheduled jobs
+
+  // Results & Errors
+  optional string result_data = 14; // JSON or structured result
+  optional string error_message = 15;
+  optional string error_trace = 16; // Stack trace for debugging
+
+  // Retry logic
+  int32 attempt_count = 17;
+  int32 max_attempts = 18;
+  optional google.protobuf.Timestamp next_retry_at = 19;
+
+  // Resource constraints
+  optional string assigned_worker_id = 20;
+  optional int32 timeout_seconds = 21;
+}
+
+message TranscodeJobConfig {
+  org.hikari.common.v1.MediaId media_id = 1;
+  org.hikari.common.v1.Uuid source_file_id = 2;
+
+  // Output configuration
+  string target_codec = 3; // h264, hevc, av1, vp9
+  string target_quality = 4; // 1080p, 720p, 480p, auto
+  int64 target_bitrate_kbps = 5; // 0 = auto
+  int32 target_framerate = 6; // 0 = source framerate
+
+  // Audio tracks to include
+  repeated int32 audio_track_indices = 7; // Empty = all
+
+  // Output format
+  string container_format = 8; // mp4, mkv, m3u8, mpd
+  bool generate_hls = 9;
+  bool generate_dash = 10;
+
+  // Advanced options
+  map<string, string> encoder_options = 11; // x264/x265/av1 parameters
+  optional bool hardware_acceleration = 12;
+}
+
+message MetadataExtractionJobConfig {
+  org.hikari.common.v1.MediaId media_id = 1;
+  org.hikari.common.v1.Uuid file_id = 2;
+
+  // What to extract
+  bool extract_video_info = 3;
+  bool extract_audio_info = 4;
+  bool extract_subtitles = 5;
+  bool extract_duration = 6;
+  bool generate_preview_frames = 7; // For thumbnail generation
+}
+
+message ThumbnailGenerationJobConfig {
+  org.hikari.common.v1.MediaId media_id = 1;
+  org.hikari.common.v1.Uuid file_id = 2;
+
+  int32 timestamp_seconds = 3; // When to capture
+  int32 width = 4; // Output dimensions
+  int32 height = 5;
+  string format = 6; // jpg, png, webp
+}
+
+message LibraryScanJobConfig {
+  org.hikari.common.v1.Uuid location_id = 1;
+  string path_prefix = 2; // Optional: specific subdirectory
+  bool recursive = 3; // Scan subdirectories
+  bool auto_create_records = 4; // Create StoredFile records for new files
+}
+
+message IntegrityVerificationJobConfig {
+  org.hikari.common.v1.Uuid location_id = 1; // Optional: check specific location
+  repeated org.hikari.common.v1.Uuid file_ids = 2; // Specific files to check
+  bool recalculate_checksums = 3;
+}
+
+message CleanupJobConfig {
+  bool remove_orphaned_files = 1; // Delete files with no StoredFile record
+  bool remove_orphaned_records = 2; // Delete records with no physical file
+  bool remove_temp_files = 3; // Transcode temp artifacts
+  bool archive_old_logs = 4;
+  int32 keep_logs_days = 5;
+}
+
+message PhotoDnaQueryJobConfig {
+  enum QueryType {
+    QUERY_TYPE_UNSPECIFIED = 0;
+    QUERY_TYPE_MATCH = 1; // Find matches for a media file
+    QUERY_TYPE_REPORT = 2; // Generate a report for given files
+    QUERY_TYPE_BULK_SCAN = 3; // Scan entire library
+  }
+
+  QueryType query_type = 1;
+  optional org.hikari.common.v1.Uuid media_id = 2;
+  optional org.hikari.common.v1.Uuid file_id = 3;
+
+  optional org.hikari.common.v1.Uuid location_id = 4; // For BULK_SCAN
+  string path_prefix = 5;
+
+  double match_threshold = 6; // Similarity score (0.0-1.0), default 0.9
+  bool check_against_database = 7; // Check against known CSAM database
+  optional string database_id = 8;
+}
+
+message PhotoDnaQueryResult {
+  org.hikari.common.v1.Uuid query_id = 1;
+  org.hikari.common.v1.Uuid media_id = 2;
+  string status = 3; // "clean", "flagged", "suspicious", "error"
+
+  repeated PhotoDnaMatch matches = 4;
+  int64 total_matches = 5;
+
+  optional string report_url = 6; // Link to detailed report
+  optional string flagged_reason = 7; // If status is flagged
+}
+
+message PhotoDnaMatch {
+  double similarity_score = 1; // 0.0-1.0
+  string match_type = 2; // "known_csam", "user_flagged", "similar_content"
+  optional org.hikari.common.v1.Uuid matched_media_id = 3; // If internal match
+  optional string external_database = 4; // If external match
+  optional string match_details = 5; // Additional metadata
+}

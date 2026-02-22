@@ -1,0 +1,332 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Sunday, 22nd February 2026 1:35:44 am
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Sunday, 22nd February 2026 1:36:49 am
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+
+package org.hikari.permissions.v1;
+
+import "google/protobuf/timestamp.proto";
+import "org/hikari/common/v1/identifiers.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Permissions.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/permissions/v1";
+option java_outer_classname = "StreamingPermissionsProto";
+option java_package = "org.hikari.proto.permissions.v1";
+
+// StreamingPermissionConstraint defines streaming-specific limitations for a user/group
+// Works in conjunction with ObjectPermission's ACTION_STREAM and ACTION_DOWNLOAD
+message StreamingPermissionConstraint {
+  org.hikari.common.v1.Uuid id = 1;
+
+  // Subject: Who does this apply to?
+  oneof subject {
+    org.hikari.common.v1.UserId user_id = 2;
+    org.hikari.common.v1.GroupId group_id = 3;
+  }
+
+  // Metadata
+  google.protobuf.Timestamp created_at = 4;
+  optional google.protobuf.Timestamp expires_at = 5; // Optional expiration
+  org.hikari.common.v1.UserId granted_by = 6;
+
+  // --- Quality Restrictions ---
+  optional QualityTierRestriction quality_restriction = 10;
+
+  // --- Device Restrictions ---
+  optional DeviceTypeRestriction device_restriction = 11;
+
+  // --- Network Restrictions ---
+  optional NetworkRestriction network_restriction = 12;
+
+  // --- Concurrent Stream Limits ---
+  optional ConcurrentStreamLimit concurrent_limit = 13;
+
+  // --- Download Restrictions ---
+  optional DownloadRestriction download_restriction = 14;
+}
+
+// QualityTierRestriction limits the maximum quality a user can stream
+message QualityTierRestriction {
+  enum QualityTier {
+    QUALITY_TIER_UNSPECIFIED = 0;
+    QUALITY_TIER_240P = 1; // 240p max
+    QUALITY_TIER_360P = 2; // 360p max
+    QUALITY_TIER_480P = 3; // 480p max (DVD quality)
+    QUALITY_TIER_720P = 4; // 720p max (HD)
+    QUALITY_TIER_1080P = 5; // 1080p max (Full HD)
+    QUALITY_TIER_1440P = 6; // 1440p max (2K)
+    QUALITY_TIER_2160P = 7; // 2160p max (4K)
+    QUALITY_TIER_UNLIMITED = 8; // No restriction
+  }
+
+  QualityTier max_quality = 1; // User cannot stream higher than this
+  int64 max_bitrate_kbps = 2; // Optional: cap bitrate even if quality allows it
+}
+
+// DeviceTypeRestriction limits which device types can stream
+message DeviceTypeRestriction {
+  enum DeviceType {
+    DEVICE_TYPE_UNSPECIFIED = 0;
+    DEVICE_TYPE_WEB = 1; // Web browser
+    DEVICE_TYPE_IOS = 2; // Apple iPhone/iPad
+    DEVICE_TYPE_ANDROID = 3; // Android phones/tablets
+    DEVICE_TYPE_TVOS = 4; // Apple TV
+    DEVICE_TYPE_ANDROID_TV = 5; // Android TV
+    DEVICE_TYPE_DESKTOP = 6; // Windows/Mac desktop app
+    DEVICE_TYPE_ROKU = 7; // Roku devices
+    DEVICE_TYPE_FIRETV = 8; // Amazon Fire TV
+  }
+
+  // Only allow streaming on these device types
+  repeated DeviceType allowed_device_types = 1;
+
+  // Optional: restrict to specific device IDs for even tighter control
+  repeated string allowed_device_ids = 2; // Device UUIDs
+}
+
+// NetworkRestriction enforces network-based access control
+message NetworkRestriction {
+  // If true, user can ONLY stream on home network
+  bool home_network_only = 1;
+
+  // Optional: whitelist of allowed WiFi networks (SSIDs)
+  repeated string allowed_wifi_names = 2;
+
+  // Optional: whitelist of allowed IP ranges (CIDR notation)
+  repeated string allowed_ip_ranges = 3; // e.g., "192.168.1.0/24"
+
+  // If true, enforce strict network checking on every segment request
+  bool strict_network_verification = 4;
+
+  // Optional: geographic restrictions (e.g., only US, only EU)
+  repeated string allowed_countries = 5; // ISO 3166-1 alpha-2 codes
+}
+
+// ConcurrentStreamLimit restricts how many simultaneous streams a user can have
+message ConcurrentStreamLimit {
+  int32 max_concurrent_streams = 1; // Max simultaneous playback sessions
+  bool shared_across_devices = 2; // If true, limit is global; if false, per-device
+}
+
+// DownloadRestriction controls download capabilities
+message DownloadRestriction {
+  bool downloads_allowed = 1; // If false, user cannot download at all
+
+  optional int64 max_download_size_bytes = 2; // Max single download size
+
+  optional int32 max_concurrent_downloads = 3; // How many downloads at once
+
+  optional int64 max_total_storage_bytes = 4; // Max total download storage
+
+  // Download format restrictions
+  repeated string allowed_formats = 5; // e.g., ["mkv"] (empty = all formats allowed)
+
+  // Optional: downloads expire after this duration
+  optional int32 download_expiration_days = 6; // Delete downloaded files after X days
+}
+
+// StreamingAuditLog tracks streaming activity for enforcement/debugging
+message StreamingAuditLog {
+  org.hikari.common.v1.Uuid id = 1;
+  org.hikari.common.v1.UserId user_id = 2;
+  org.hikari.common.v1.MediaId media_id = 3;
+
+  enum AuditEventType {
+    AUDIT_EVENT_TYPE_UNSPECIFIED = 0;
+    AUDIT_EVENT_TYPE_STREAM_STARTED = 1;
+    AUDIT_EVENT_TYPE_STREAM_STOPPED = 2;
+    AUDIT_EVENT_TYPE_QUALITY_CHANGED = 3;
+    AUDIT_EVENT_TYPE_PERMISSION_DENIED = 4; // User tried to access restricted quality
+    AUDIT_EVENT_TYPE_DEVICE_DENIED = 5; // Device not in whitelist
+    AUDIT_EVENT_TYPE_NETWORK_DENIED = 6; // Network check failed
+    AUDIT_EVENT_TYPE_CONCURRENT_LIMIT_EXCEEDED = 7;
+    AUDIT_EVENT_TYPE_DOWNLOAD_STARTED = 8;
+    AUDIT_EVENT_TYPE_DOWNLOAD_COMPLETED = 9;
+  }
+
+  AuditEventType event_type = 4;
+  google.protobuf.Timestamp timestamp = 5;
+
+  // Context
+  optional string device_id = 6;
+  optional string session_id = 7;
+  optional string network_info = 8; // WiFi name, IP, etc
+  optional string quality_attempted = 9; // What quality was requested
+  optional string reason_denied = 10; // If permission_denied, why?
+}
+
+// StreamingPermissionService defines operations for managing streaming permissions
+service StreamingPermissionService {
+  // --- Constraint Management ---
+  rpc CreateStreamingConstraint(CreateStreamingConstraintRequest) returns (CreateStreamingConstraintResponse);
+  rpc GetStreamingConstraint(GetStreamingConstraintRequest) returns (GetStreamingConstraintResponse);
+  rpc UpdateStreamingConstraint(UpdateStreamingConstraintRequest) returns (UpdateStreamingConstraintResponse);
+  rpc DeleteStreamingConstraint(DeleteStreamingConstraintRequest) returns (DeleteStreamingConstraintResponse);
+  rpc ListStreamingConstraints(ListStreamingConstraintsRequest) returns (ListStreamingConstraintsResponse);
+
+  // --- Permission Checking ---
+  rpc CheckStreamingPermission(CheckStreamingPermissionRequest) returns (CheckStreamingPermissionResponse);
+  rpc CheckDownloadPermission(CheckDownloadPermissionRequest) returns (CheckDownloadPermissionResponse);
+
+  // --- Audit Logging ---
+  rpc LogStreamingEvent(LogStreamingEventRequest) returns (LogStreamingEventResponse);
+  rpc GetStreamingAuditLog(GetStreamingAuditLogRequest) returns (GetStreamingAuditLogResponse);
+}
+
+// --- Constraint Management Messages ---
+
+message CreateStreamingConstraintRequest {
+  oneof subject {
+    org.hikari.common.v1.UserId user_id = 1;
+    org.hikari.common.v1.GroupId group_id = 2;
+  }
+
+  optional QualityTierRestriction quality_restriction = 3;
+  optional DeviceTypeRestriction device_restriction = 4;
+  optional NetworkRestriction network_restriction = 5;
+  optional ConcurrentStreamLimit concurrent_limit = 6;
+  optional DownloadRestriction download_restriction = 7;
+
+  optional google.protobuf.Timestamp expires_at = 8;
+}
+
+message CreateStreamingConstraintResponse {
+  StreamingPermissionConstraint constraint = 1;
+}
+
+message GetStreamingConstraintRequest {
+  org.hikari.common.v1.Uuid id = 1;
+}
+
+message GetStreamingConstraintResponse {
+  StreamingPermissionConstraint constraint = 1;
+}
+
+message UpdateStreamingConstraintRequest {
+  org.hikari.common.v1.Uuid id = 1;
+
+  optional QualityTierRestriction quality_restriction = 2;
+  optional DeviceTypeRestriction device_restriction = 3;
+  optional NetworkRestriction network_restriction = 4;
+  optional ConcurrentStreamLimit concurrent_limit = 5;
+  optional DownloadRestriction download_restriction = 6;
+  optional google.protobuf.Timestamp expires_at = 7;
+}
+
+message UpdateStreamingConstraintResponse {
+  StreamingPermissionConstraint constraint = 1;
+}
+
+message DeleteStreamingConstraintRequest {
+  org.hikari.common.v1.Uuid id = 1;
+}
+
+message DeleteStreamingConstraintResponse {
+  bool success = 1;
+}
+
+message ListStreamingConstraintsRequest {
+  optional org.hikari.common.v1.UserId user_id = 1;
+  optional org.hikari.common.v1.GroupId group_id = 2;
+}
+
+message ListStreamingConstraintsResponse {
+  repeated StreamingPermissionConstraint items = 1;
+}
+
+// --- Permission Checking Messages ---
+
+message CheckStreamingPermissionRequest {
+  org.hikari.common.v1.UserId user_id = 1;
+  org.hikari.common.v1.MediaId media_id = 2;
+
+  // Context for the check
+  optional string device_id = 3;
+  optional string requested_quality = 4; // e.g., "720p"
+  optional string wifi_name = 5; // Current WiFi SSID
+  optional string ip_address = 6; // Client IP
+  optional string country_code = 7; // User's location
+}
+
+message CheckStreamingPermissionResponse {
+  bool allowed = 1;
+  string reason = 2; // Why allowed/denied
+
+  // If allowed, what quality can they stream?
+  optional string max_quality = 3;
+  optional int64 max_bitrate_kbps = 4;
+
+  // Additional context
+  int32 active_streams = 5; // How many concurrent streams are active
+  int32 max_concurrent_allowed = 6;
+}
+
+message CheckDownloadPermissionRequest {
+  org.hikari.common.v1.UserId user_id = 1;
+  org.hikari.common.v1.MediaId media_id = 2;
+
+  optional int64 estimated_download_size = 3;
+  optional string format = 4; // e.g., "mkv"
+}
+
+message CheckDownloadPermissionResponse {
+  bool allowed = 1;
+  string reason = 2;
+
+  // If allowed, constraints to apply
+  optional int64 max_download_size = 3;
+  optional int32 expiration_days = 4;
+  optional int32 available_concurrent_downloads = 5;
+  optional int64 available_storage_space = 6;
+}
+
+// --- Audit Logging Messages ---
+
+message LogStreamingEventRequest {
+  org.hikari.common.v1.UserId user_id = 1;
+  org.hikari.common.v1.MediaId media_id = 2;
+  StreamingAuditLog.AuditEventType event_type = 3;
+
+  optional string device_id = 4;
+  optional string session_id = 5;
+  optional string network_info = 6;
+  optional string quality_attempted = 7;
+  optional string reason_denied = 8;
+}
+
+message LogStreamingEventResponse {
+  org.hikari.common.v1.Uuid audit_log_id = 1;
+}
+
+message GetStreamingAuditLogRequest {
+  optional org.hikari.common.v1.UserId user_id = 1;
+  optional org.hikari.common.v1.MediaId media_id = 2;
+  optional google.protobuf.Timestamp from_time = 3;
+  optional google.protobuf.Timestamp to_time = 4;
+}
+
+message GetStreamingAuditLogResponse {
+  repeated StreamingAuditLog items = 1;
+}

@@ -1,0 +1,288 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Sunday, 22nd February 2026 12:26:23 am
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Sunday, 22nd February 2026 1:36:40 am
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+
+package org.hikari.jobs.v1;
+
+import "google/protobuf/timestamp.proto";
+import "org/hikari/common/v1/identifiers.proto";
+import "org/hikari/common/v1/pagination.proto";
+import "org/hikari/jobs/v1/job.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Jobs.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/jobs/v1";
+option java_outer_classname = "JobsServiceProto";
+option java_package = "org.hikari.proto.jobs.v1";
+
+service JobsService {
+  // --- Job Submission & Management ---
+  rpc SubmitTranscodeJob(SubmitTranscodeJobRequest) returns (SubmitTranscodeJobResponse);
+  rpc SubmitMetadataExtractionJob(SubmitMetadataExtractionJobRequest) returns (SubmitMetadataExtractionJobResponse);
+  rpc SubmitThumbnailJob(SubmitThumbnailJobRequest) returns (SubmitThumbnailJobResponse);
+  rpc SubmitLibraryScanJob(SubmitLibraryScanJobRequest) returns (SubmitLibraryScanJobResponse);
+  rpc SubmitIntegrityCheckJob(SubmitIntegrityCheckJobRequest) returns (SubmitIntegrityCheckJobResponse);
+  rpc SubmitCleanupJob(SubmitCleanupJobRequest) returns (SubmitCleanupJobResponse);
+  rpc SubmitPhotoDnaQueryJob(SubmitPhotoDnaQueryJobRequest) returns (SubmitPhotoDnaQueryJobResponse);
+
+  // --- Job Status & Retrieval ---
+  rpc GetJob(GetJobRequest) returns (GetJobResponse);
+  rpc ListJobs(ListJobsRequest) returns (ListJobsResponse);
+  rpc CancelJob(CancelJobRequest) returns (CancelJobResponse);
+  rpc RetryJob(RetryJobRequest) returns (RetryJobResponse);
+
+  // --- Job Monitoring ---
+  rpc WatchJob(WatchJobRequest) returns (stream WatchJobResponse);
+  rpc GetJobLogs(GetJobLogsRequest) returns (GetJobLogsResponse);
+}
+
+// --- Transcode Job Messages ---
+
+message SubmitTranscodeJobRequest {
+  org.hikari.common.v1.MediaId media_id = 1;
+  org.hikari.common.v1.Uuid source_file_id = 2;
+
+  string target_codec = 3; // h264, hevc, av1, vp9
+  string target_quality = 4; // 1080p, 720p, 480p, auto
+  int64 target_bitrate_kbps = 5; // 0 = auto
+  int32 target_framerate = 6;
+
+  repeated int32 audio_track_indices = 7; // Empty = all
+  string container_format = 8; // mp4, mkv, m3u8, mpd
+  bool generate_hls = 9;
+  bool generate_dash = 10;
+
+  map<string, string> encoder_options = 11;
+  optional bool hardware_acceleration = 12;
+
+  org.hikari.jobs.v1.JobPriority priority = 13;
+  optional org.hikari.common.v1.UserId requested_by = 14;
+}
+
+message SubmitTranscodeJobResponse {
+  org.hikari.common.v1.Uuid job_id = 1;
+  org.hikari.jobs.v1.JobStatus status = 2;
+}
+
+// --- Metadata Extraction Job Messages ---
+
+message SubmitMetadataExtractionJobRequest {
+  org.hikari.common.v1.MediaId media_id = 1;
+  org.hikari.common.v1.Uuid file_id = 2;
+
+  bool extract_video_info = 3;
+  bool extract_audio_info = 4;
+  bool extract_subtitles = 5;
+  bool extract_duration = 6;
+  bool generate_preview_frames = 7;
+
+  org.hikari.jobs.v1.JobPriority priority = 8;
+  optional org.hikari.common.v1.UserId requested_by = 9;
+}
+
+message SubmitMetadataExtractionJobResponse {
+  org.hikari.common.v1.Uuid job_id = 1;
+  org.hikari.jobs.v1.JobStatus status = 2;
+}
+
+// --- Thumbnail Generation Job Messages ---
+
+message SubmitThumbnailJobRequest {
+  org.hikari.common.v1.MediaId media_id = 1;
+  org.hikari.common.v1.Uuid file_id = 2;
+
+  int32 timestamp_seconds = 3;
+  int32 width = 4;
+  int32 height = 5;
+  string format = 6; // jpg, png, webp
+
+  org.hikari.jobs.v1.JobPriority priority = 7;
+  optional org.hikari.common.v1.UserId requested_by = 8;
+}
+
+message SubmitThumbnailJobResponse {
+  org.hikari.common.v1.Uuid job_id = 1;
+  org.hikari.jobs.v1.JobStatus status = 2;
+}
+
+// --- Library Scan Job Messages ---
+
+message SubmitLibraryScanJobRequest {
+  org.hikari.common.v1.Uuid location_id = 1;
+  string path_prefix = 2;
+  bool recursive = 3;
+  bool auto_create_records = 4;
+
+  org.hikari.jobs.v1.JobPriority priority = 5;
+  optional org.hikari.common.v1.UserId requested_by = 6;
+}
+
+message SubmitLibraryScanJobResponse {
+  org.hikari.common.v1.Uuid job_id = 1;
+  org.hikari.jobs.v1.JobStatus status = 2;
+}
+
+// --- Integrity Check Job Messages ---
+
+message SubmitIntegrityCheckJobRequest {
+  optional org.hikari.common.v1.Uuid location_id = 1;
+  repeated org.hikari.common.v1.Uuid file_ids = 2;
+  bool recalculate_checksums = 3;
+
+  org.hikari.jobs.v1.JobPriority priority = 4;
+  optional org.hikari.common.v1.UserId requested_by = 5;
+}
+
+message SubmitIntegrityCheckJobResponse {
+  org.hikari.common.v1.Uuid job_id = 1;
+  org.hikari.jobs.v1.JobStatus status = 2;
+}
+
+// --- Cleanup Job Messages ---
+
+message SubmitCleanupJobRequest {
+  bool remove_orphaned_files = 1;
+  bool remove_orphaned_records = 2;
+  bool remove_temp_files = 3;
+  bool archive_old_logs = 4;
+  int32 keep_logs_days = 5;
+
+  org.hikari.jobs.v1.JobPriority priority = 6;
+  optional org.hikari.common.v1.UserId requested_by = 7;
+}
+
+message SubmitCleanupJobResponse {
+  org.hikari.common.v1.Uuid job_id = 1;
+  org.hikari.jobs.v1.JobStatus status = 2;
+}
+
+// --- Photo DNA Query Job Messages ---
+
+message SubmitPhotoDnaQueryJobRequest {
+  enum PhotoDnaQueryType {
+    PHOTO_DNA_QUERY_TYPE_UNSPECIFIED = 0;
+    PHOTO_DNA_QUERY_TYPE_MATCH = 1; // Find matches for a media file
+    PHOTO_DNA_QUERY_TYPE_REPORT = 2; // Generate a report for given files
+    PHOTO_DNA_QUERY_TYPE_BULK_SCAN = 3; // Scan entire library
+  }
+
+  PhotoDnaQueryType query_type = 1;
+  optional org.hikari.common.v1.Uuid media_id = 2; // For MATCH or REPORT
+  optional org.hikari.common.v1.Uuid file_id = 3;
+
+  // For BULK_SCAN
+  optional org.hikari.common.v1.Uuid location_id = 4;
+  optional string path_prefix = 5;
+
+  // Query parameters
+  double match_threshold = 6; // Similarity score (0.0-1.0), default 0.9
+  bool check_against_database = 7; // Check against known CSAM database
+  optional string database_id = 8; // Specific database to query
+
+  org.hikari.jobs.v1.JobPriority priority = 9;
+  optional org.hikari.common.v1.UserId requested_by = 10;
+}
+
+message SubmitPhotoDnaQueryJobResponse {
+  org.hikari.common.v1.Uuid job_id = 1;
+  org.hikari.jobs.v1.JobStatus status = 2;
+}
+
+// --- Job Status Messages (Generic) ---
+
+message GetJobRequest {
+  org.hikari.common.v1.Uuid id = 1;
+}
+
+message GetJobResponse {
+  org.hikari.jobs.v1.Job job = 1;
+}
+
+message ListJobsRequest {
+  org.hikari.common.v1.PageRequest pagination = 1;
+
+  optional org.hikari.jobs.v1.JobType type = 2;
+  optional org.hikari.jobs.v1.JobStatus status = 3;
+  optional org.hikari.jobs.v1.JobPriority priority = 4;
+  optional org.hikari.common.v1.Uuid target_id = 5;
+  optional org.hikari.common.v1.UserId requested_by = 6;
+
+  optional google.protobuf.Timestamp created_after = 7;
+  optional google.protobuf.Timestamp created_before = 8;
+}
+
+message ListJobsResponse {
+  repeated org.hikari.jobs.v1.Job items = 1;
+  string next_page_token = 2;
+  int64 total_count = 3;
+}
+
+message CancelJobRequest {
+  org.hikari.common.v1.Uuid id = 1;
+  optional string reason = 2;
+}
+
+message CancelJobResponse {
+  org.hikari.jobs.v1.Job job = 1;
+}
+
+message RetryJobRequest {
+  org.hikari.common.v1.Uuid id = 1;
+  optional int32 max_attempts = 2;
+}
+
+message RetryJobResponse {
+  org.hikari.jobs.v1.Job job = 1;
+}
+
+// --- Job Monitoring Messages ---
+
+message WatchJobRequest {
+  org.hikari.common.v1.Uuid id = 1;
+}
+
+message WatchJobResponse {
+  org.hikari.jobs.v1.Job job = 1;
+  string event = 2; // "status_changed", "progress_updated", "completed", "failed"
+}
+
+message GetJobLogsRequest {
+  org.hikari.common.v1.Uuid job_id = 1;
+  org.hikari.common.v1.PageRequest pagination = 2;
+
+  optional string level = 3; // "DEBUG", "INFO", "WARN", "ERROR"
+}
+
+message GetJobLogsResponse {
+  message LogEntry {
+    google.protobuf.Timestamp timestamp = 1;
+    string level = 2;
+    string message = 3;
+  }
+
+  repeated LogEntry items = 1;
+  string next_page_token = 2;
+  int64 total_count = 3;
+}

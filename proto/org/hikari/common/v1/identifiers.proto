@@ -1,0 +1,66 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Friday, 23rd January 2026 11:37:21 pm
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Wednesday, 28th January 2026 1:55:07 pm
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+package org.hikari.common.v1;
+
+option csharp_namespace = "Org.Hikari.Proto.Common.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/common/v1";
+option java_outer_classname = "CommonProto";
+option java_package = "org.hikari.proto.common.v1";
+
+message Uuid {
+  string value = 1;
+}
+
+message MediaId {
+  Uuid value = 1;
+}
+message UserId {
+  Uuid value = 1;
+}
+message GroupId {
+  Uuid value = 1;
+}
+
+message SeriesId {
+  Uuid value = 1;
+}
+
+message SeasonId {
+  Uuid value = 1;
+}
+
+message AlbumId {
+  Uuid value = 1;
+}
+
+message ArtistId {
+  Uuid value = 1;
+}
+
+message CollectionId {
+  Uuid value = 1;
+}

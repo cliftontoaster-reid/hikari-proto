@@ -1,0 +1,122 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Sunday, 22nd February 2026 1:51:42 am
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Sunday, 22nd February 2026 1:51:48 am
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+
+package org.hikari.metadata.v1;
+
+import "google/protobuf/timestamp.proto";
+import "org/hikari/common/v1/identifiers.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Metadata.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/metadata/v1";
+option java_outer_classname = "MetadataProto";
+option java_package = "org.hikari.proto.metadata.v1";
+
+// LocalizedString provides text content in a specific language
+message LocalizedString {
+  string language_code = 1; // ISO 639-1
+  string value = 2;
+}
+
+// Person represents a cast or crew member
+message Person {
+  org.hikari.common.v1.Uuid id = 1;
+  string name = 2;
+  string original_name = 3;
+  optional string biography = 4;
+  optional string profile_path = 5; // Image URL
+  optional google.protobuf.Timestamp birth_date = 6;
+  optional google.protobuf.Timestamp death_date = 7;
+  optional string place_of_birth = 8;
+
+  map<string, string> external_ids = 9; // e.g., {"tmdb": "123", "imdb": "nm0001"}
+}
+
+// Credit represents a person's role in a specific media
+message Credit {
+  string credit_id = 1;
+  Person person = 2;
+
+  enum CreditType {
+    CREDIT_TYPE_UNSPECIFIED = 0;
+    CREDIT_TYPE_CAST = 1;
+    CREDIT_TYPE_CREW = 2;
+  }
+  CreditType type = 3;
+
+  string role = 4; // Character name or Job (e.g., "Director", "Writer")
+  int32 order = 5; // For sorting cast by importance
+}
+
+// Rating represents a score from a specific source
+message Rating {
+  string source = 1; // e.g., "imdb", "tmdb", "rotten_tomatoes", "metacritic"
+  double value = 2;
+  double max_value = 3;
+  int32 vote_count = 4;
+}
+
+// ImageMetadata represents posters, backdrops, etc.
+message ImageMetadata {
+  enum ImageType {
+    IMAGE_TYPE_UNSPECIFIED = 0;
+    IMAGE_TYPE_POSTER = 1;
+    IMAGE_TYPE_BACKDROP = 2;
+    IMAGE_TYPE_STILL = 3;
+    IMAGE_TYPE_LOGO = 4;
+    IMAGE_TYPE_CLEARART = 5;
+    IMAGE_TYPE_BANNER = 6;
+  }
+  ImageType type = 1;
+  string url = 2;
+  int32 width = 3;
+  int32 height = 4;
+  string language_code = 5;
+  double vote_average = 6;
+}
+
+// MetadataRecord is the complete enriched data for a media item
+message MetadataRecord {
+  org.hikari.common.v1.MediaId media_id = 1;
+
+  repeated LocalizedString titles = 2;
+  repeated LocalizedString plots = 3;
+  repeated LocalizedString taglines = 4;
+
+  repeated string genres = 5;
+  repeated string keywords = 6;
+
+  repeated Credit credits = 7;
+  repeated Rating ratings = 8;
+  repeated ImageMetadata images = 9;
+
+  google.protobuf.Timestamp release_date = 10;
+  string content_rating = 11; // e.g., "PG-13", "R"
+  string original_language = 12;
+
+  map<string, string> external_ids = 13;
+  google.protobuf.Timestamp last_updated_at = 14;
+}

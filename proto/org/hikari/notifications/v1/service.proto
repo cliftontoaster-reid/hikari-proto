@@ -1,0 +1,224 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Sunday, 22nd February 2026 1:54:09 am
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Sunday, 22nd February 2026 1:55:22 am
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+
+package org.hikari.notifications.v1;
+
+import "org/hikari/common/v1/identifiers.proto";
+import "org/hikari/common/v1/pagination.proto";
+import "org/hikari/notifications/v1/channel.proto";
+import "org/hikari/notifications/v1/notification.proto";
+import "org/hikari/notifications/v1/template.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Notifications.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/notifications/v1";
+option java_outer_classname = "NotificationServiceProto";
+option java_package = "org.hikari.proto.notifications.v1";
+
+service NotificationService {
+  // --- Notification Delivery ---
+
+  // SendNotification sends a direct notification to a user
+  rpc SendNotification(SendNotificationRequest) returns (SendNotificationResponse);
+
+  // BroadcastNotification sends a notification to all users or a group
+  rpc BroadcastNotification(BroadcastNotificationRequest) returns (BroadcastNotificationResponse);
+
+  // --- Notification Management ---
+
+  // ListNotifications retrieves a user's notification history
+  rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
+
+  // MarkAsRead marks one or more notifications as read
+  rpc MarkAsRead(MarkAsReadRequest) returns (MarkAsReadResponse);
+
+  // DeleteNotification removes a notification from history
+  rpc DeleteNotification(DeleteNotificationRequest) returns (DeleteNotificationResponse);
+
+  // --- Channel Management ---
+
+  // RegisterChannel adds a new notification target (e.g., a device token)
+  rpc RegisterChannel(RegisterChannelRequest) returns (RegisterChannelResponse);
+
+  // ListChannels returns a user's registered notification targets
+  rpc ListChannels(ListChannelsRequest) returns (ListChannelsResponse);
+
+  // UnregisterChannel removes a notification target
+  rpc UnregisterChannel(UnregisterChannelRequest) returns (UnregisterChannelResponse);
+
+  // --- Subscription Management ---
+
+  // UpdateSubscription configures which events a user wants to be notified about
+  rpc UpdateSubscription(UpdateSubscriptionRequest) returns (UpdateSubscriptionResponse);
+
+  // GetSubscriptions retrieves a user's notification preferences
+  rpc GetSubscriptions(GetSubscriptionsRequest) returns (GetSubscriptionsResponse);
+
+  // --- Template Management ---
+
+  // GetTemplate retrieves a notification template by ID
+  rpc GetTemplate(GetTemplateRequest) returns (GetTemplateResponse);
+}
+
+// --- Notification Delivery Messages ---
+
+message SendNotificationRequest {
+  org.hikari.common.v1.UserId user_id = 1;
+
+  // Content can be explicit or via template
+  oneof content {
+    ManualContent manual = 2;
+    TemplateRequest template = 3;
+  }
+
+  NotificationPriority priority = 4;
+  NotificationEventType event_type = 5;
+  map<string, string> metadata = 6;
+}
+
+message ManualContent {
+  string title = 1;
+  string body = 2;
+  optional string image_url = 3;
+}
+
+message TemplateRequest {
+  string template_id = 1;
+  map<string, string> placeholders = 2; // e.g., {"title": "Inception", "type": "Movie"}
+  optional string language_code = 3;
+}
+
+message SendNotificationResponse {
+  org.hikari.common.v1.Uuid notification_id = 1;
+}
+
+message BroadcastNotificationRequest {
+  optional org.hikari.common.v1.GroupId group_id = 1; // Omit for all users
+
+  ManualContent content = 2;
+  NotificationPriority priority = 3;
+  NotificationEventType event_type = 4;
+}
+
+message BroadcastNotificationResponse {
+  int32 target_count = 1;
+}
+
+// --- Notification Management Messages ---
+
+message ListNotificationsRequest {
+  org.hikari.common.v1.UserId user_id = 1;
+  org.hikari.common.v1.PageRequest pagination = 2;
+
+  optional bool unread_only = 3;
+  optional NotificationEventType event_type = 4;
+}
+
+message ListNotificationsResponse {
+  repeated Notification items = 1;
+  string next_page_token = 2;
+  int64 total_count = 3;
+}
+
+message MarkAsReadRequest {
+  org.hikari.common.v1.UserId user_id = 1;
+  repeated org.hikari.common.v1.Uuid notification_ids = 2; // Empty = all
+}
+
+message MarkAsReadResponse {
+  int32 updated_count = 1;
+}
+
+message DeleteNotificationRequest {
+  org.hikari.common.v1.UserId user_id = 1;
+  org.hikari.common.v1.Uuid notification_id = 2;
+}
+
+message DeleteNotificationResponse {
+  bool success = 1;
+}
+
+// --- Channel Management Messages ---
+
+message RegisterChannelRequest {
+  org.hikari.common.v1.UserId user_id = 1;
+  string name = 2;
+
+  oneof target {
+    MobilePushConfig mobile_push = 3;
+    EmailConfig email = 4;
+    WebhookConfig webhook = 5;
+  }
+}
+
+message RegisterChannelResponse {
+  NotificationChannel channel = 1;
+}
+
+message ListChannelsRequest {
+  org.hikari.common.v1.UserId user_id = 1;
+}
+
+message ListChannelsResponse {
+  repeated NotificationChannel channels = 1;
+}
+
+message UnregisterChannelRequest {
+  org.hikari.common.v1.UserId user_id = 1;
+  org.hikari.common.v1.Uuid channel_id = 2;
+}
+
+message UnregisterChannelResponse {
+  bool success = 1;
+}
+
+// --- Subscription Management Messages ---
+
+message UpdateSubscriptionRequest {
+  UserSubscription subscription = 1;
+}
+
+message UpdateSubscriptionResponse {
+  UserSubscription subscription = 1;
+}
+
+message GetSubscriptionsRequest {
+  org.hikari.common.v1.UserId user_id = 1;
+}
+
+message GetSubscriptionsResponse {
+  repeated UserSubscription subscriptions = 1;
+}
+
+// --- Template Management Messages ---
+
+message GetTemplateRequest {
+  string template_id = 1;
+}
+
+message GetTemplateResponse {
+  NotificationTemplate template = 1;
+}

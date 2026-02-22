@@ -1,0 +1,114 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Wednesday, 4th February 2026 11:10:54 pm
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ * Last Modified: Sunday, 22nd February 2026 1:39:41 am
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+
+package org.hikari.analytics.v1;
+
+import "org/hikari/analytics/v1/playback.proto";
+import "org/hikari/analytics/v1/system.proto";
+import "org/hikari/common/v1/pagination.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Analytics.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/analytics/v1";
+option java_outer_classname = "AnalyticsServiceProto";
+option java_package = "org.hikari.proto.analytics.v1";
+
+service AnalyticsService {
+  // Playback tracking
+  rpc ReportPlaybackStart(ReportPlaybackStartRequest) returns (ReportPlaybackStartResponse);
+  rpc ReportPlaybackEvent(ReportPlaybackEventRequest) returns (ReportPlaybackEventResponse);
+  rpc ReportPlaybackProgress(ReportPlaybackProgressRequest) returns (ReportPlaybackProgressResponse);
+  rpc ReportPlaybackEnd(ReportPlaybackEndRequest) returns (ReportPlaybackEndResponse);
+
+  // System metrics
+  rpc ReportSystemMetrics(ReportSystemMetricsRequest) returns (ReportSystemMetricsResponse);
+  rpc GetComponentStatus(GetComponentStatusRequest) returns (GetComponentStatusResponse);
+  rpc ListServiceMetrics(ListServiceMetricsRequest) returns (ListServiceMetricsResponse);
+}
+
+// --- Playback Messages ---
+
+message ReportPlaybackStartRequest {
+  PlaybackSession session = 1;
+}
+
+message ReportPlaybackStartResponse {
+  string session_id = 1;
+}
+
+message ReportPlaybackEventRequest {
+  PlaybackEvent event = 1;
+}
+
+message ReportPlaybackEventResponse {
+  bool success = 1;
+}
+
+message ReportPlaybackProgressRequest {
+  PlaybackState state = 1;
+}
+
+message ReportPlaybackProgressResponse {
+  bool success = 1;
+}
+
+message ReportPlaybackEndRequest {
+  string session_id = 1;
+  PlaybackSession final_session = 2; // Updated session with end data
+}
+
+message ReportPlaybackEndResponse {
+  bool success = 1;
+}
+
+// --- System Metrics Messages ---
+
+message ReportSystemMetricsRequest {
+  SystemMetric metric = 1;
+}
+
+message ReportSystemMetricsResponse {
+  bool success = 1;
+}
+
+message GetComponentStatusRequest {
+  ComponentStatus.ComponentType component_type = 1;
+}
+
+message GetComponentStatusResponse {
+  ComponentStatus status = 1;
+}
+
+message ListServiceMetricsRequest {
+  org.hikari.common.v1.PageRequest pagination = 1;
+  // Optional filters like time range could go here
+}
+
+message ListServiceMetricsResponse {
+  repeated ServiceMetrics items = 1;
+  string next_page_token = 2;
+  int64 total_count = 3;
+}
