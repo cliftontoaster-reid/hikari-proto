@@ -10,5 +10,18 @@ plugins:
     opt:
       - paths=source_relative
       - simple
+  # Dart
+  - remote: buf.build/protocolbuffers/dart
+    out: gen/dart
+  # Rust
+  - remote: buf.build/community/neoeinstein-prost
+    out: gen/rust
+  # TypeScript / JavaScript (Connect-ES)
+  - remote: buf.build/bufbuild/es
+    out: gen/ts
+    opt: target=ts
+  - remote: buf.build/connectrpc/es
+    out: gen/ts
+    opt: target=ts
 inputs:
   - directory: proto

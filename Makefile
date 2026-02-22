@@ -22,36 +22,20 @@ format: ## Format all proto files
 	buf format -w proto
 	@echo -e "$(GREEN)✓ Formatted$(RESET)"
 
-generate: generate-go
-
-generate-go: ## Generate only Go code
-	@echo -e "$(YELLOW)Generating Go code...$(RESET)"
-	buf generate proto --template buf.gen.yaml
-	@echo -e "$(GREEN)✓ Go code generated in $(BLUE)gen/$(RESET)"
-
-breaking: ## Check for breaking changes
-	@echo -e "$(YELLOW)Checking for breaking changes...$(RESET)"
-	buf breaking proto --against .git#branch=main
-	@echo -e "$(GREEN)✓ No breaking changes detected$(RESET)"
-
-test: lint ## Run all tests (lint + format check)
-	@echo -e "$(YELLOW)Running all tests...$(RESET)"
-	@echo -e "$(GREEN)✓ All tests passed$(RESET)"
-
-clean: ## Clean generated files
-	@echo -e "$(YELLOW)Cleaning generated files...$(RESET)"
-	rm -rf gen/
-	@echo -e "$(GREEN)✓ Cleaned$(RESET)"
-
-tree: ## Display proto file structure
-	@echo -e "$(BLUE)Proto file structure:$(RESET)"
-	tree -L 3 proto/org/hikari/ --gitignore
+generate: ## Generate code for all languages (Go, Dart, Rust, TS)
+	@echo -e "$(YELLOW)Generating code...$(RESET)"
+	buf generate proto
+	@echo -e "$(GREEN)✓ Code generated in $(BLUE)gen/$(RESET)"
 
 status: ## Show git and generation status
 	@echo -e "$(BLUE)Git Status:$(RESET)"
 	@git status --short || true
 	@echo -e ""
 	@echo -e "$(BLUE)Generated files:$(RESET)"
-	@find gen -type f -name "*.pb.go" 2>/dev/null | wc -l | xargs -I {} echo -e "  {} Go files generated"
+	@echo -e "  $$(find gen/go -type f -name "*.pb.go" 2>/dev/null | wc -l) Go files"
+	@echo -e "  $$(find gen/dart -type f -name "*.dart" 2>/dev/null | wc -l) Dart files"
+	@echo -e "  $$(find gen/rust -type f -name "*.rs" 2>/dev/null | wc -l) Rust files"
+	@echo -e "  $$(find gen/ts -type f -name "*.ts" 2>/dev/null | wc -l) TypeScript files"
+
 
 .DEFAULT_GOAL := help
