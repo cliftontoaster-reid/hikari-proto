@@ -1,24 +1,27 @@
 # Hikari Proto
 
-Protocol Buffer definitions for the **Hikari Media Library** - a fully free and open source personal media library and streaming suite.
+Protocol Buffer definitions for the **Hikari Media Library** — a fully free and open-source personal media library and streaming suite with custom DRM protection, granular permissions, and multi-device streaming support.
 
 ## Overview
 
-This repository contains the Protocol Buffer (protobuf) definitions for Hikari's microservices architecture. The API contracts are defined here and compiled to support multiple programming languages (Go, Java, C#, etc.).
+This repository contains the Protocol Buffer (protobuf) definitions for Hikari's microservices architecture. The API contracts are defined here and compiled to support multiple programming languages (Go, Rust, TypeScript, Dart, etc.). These definitions ensure type-safe, language-agnostic communication between services.
 
 ### Project Structure
 
-```
+```raw
 proto/org/hikari/
 ├── auth/v1/              # Authentication & credentials
 ├── users/v1/             # User & group management
-├── media/v1/             # Media metadata & collections
-├── storage/v1/           # File storage & location management
+├── media/v1/             # Movies, series, music, collections
+├── storage/v1/           # File storage & location management (Local, NFS, S3)
+├── streaming/v1/         # HLS streaming, custom DRM, playback sessions
+├── permissions/v1/       # Granular access control & streaming constraints
 ├── analytics/v1/         # Playback tracking & system metrics
-├── jobs/v1/              # Background job definitions
+├── jobs/v1/              # Background job definitions (transcoding, Photo DNA)
 ├── worker/v1/            # Worker/agent management
-├── permissions/v1/       # Permission & access control
-├── streaming/v1/         # Streaming protocol definitions (WIP)
+├── metadata/v1/          # Third-party metadata providers (TMDB, TVDB, IMDb)
+├── notifications/v1/     # Multi-channel notifications (Push, Email, Webhooks)
+├── search/v1/            # Full-text search with faceting
 └── common/v1/            # Shared types & utilities
 ```
 
@@ -27,52 +30,86 @@ proto/org/hikari/
 ### Core Services
 
 - **AuthService** (`auth/v1/service.proto`)
-  - User registration, login, token refresh
-  - Multi-factor authentication (MFA)
-  - Device management
+  - User registration and login.
+  - JWT token generation and refresh.
+  - Multifactor authentication (TOTP, backup codes).
+  - Device management & whitelisting.
+  - Token validation for other services.
 
 - **UsersService** (`users/v1/service.proto`)
-  - User profiles, settings
-  - Group/collection management
+  - User profiles and settings.
+  - Group/family management.
+  - Permission inheritance & delegation.
 
 - **MediaService** (`media/v1/service.proto`)
-  - Media browsing & search
-  - Series, seasons, episodes
-  - Music (artists, albums, tracks)
-  - Collections (user-defined playlists)
+  - Movies, series, seasons, episodes.
+  - Music (artists, albums, tracks).
+  - Collections (user-defined playlists).
+  - Browse, filter, and metadata queries.
 
 - **StorageService** (`storage/v1/service.proto`)
-  - Storage location management (Local, NFS, S3)
-  - File record metadata
-  - File validation & checksums
-  - Location synchronization & discovery
+  - Multi-location file storage (Local, NFS, S3).
+  - File discovery & synchronization.
+  - Checksum validation & integrity verification.
+  - Storage location health monitoring.
+
+- **StreamingService** (`streaming/v1/service.proto`)
+  - HLS manifest generation.
+  - Custom DRM: **HikariAuthToken** + **Segmented** encryption.
+  - Session lease management (heartbeat-based).
+  - Quality negotiation (240p to 4K).
+  - Download support (MKV format with segment decryption).
+
+- **PermissionsService** (`permissions/v1/service.proto`)
+  - Granular access control.
+  - Streaming constraints:
+    - Quality tier limits (480p, 720p, 1080p, 4K).
+    - Device type whitelisting (Web, iOS, Android, TV, etc.).
+    - Network restrictions (home-only, SSID, IP ranges).
+    - Concurrent stream limits.
+    - Download quotas.
 
 - **JobsService** (`jobs/v1/service.proto`)
-  - Job submission and management
-  - Background tasks:
-    - Transcoding
-    - Metadata extraction
-    - Thumbnail generation
-    - Library scanning
-    - Integrity verification
-    - **Photo DNA queries & CSAM detection**
-    - Cleanup operations
+  - Background job submission & monitoring.
+  - Transcoding & quality ladder generation.
+  - Metadata extraction from files.
+  - Thumbnail & poster generation.
+  - Library scanning & indexing.
+  - **Photo DNA queries** for CSAM detection.
+  - Clean-up & archival operations.
 
 - **AnalyticsService** (`analytics/v1/service.proto`)
-  - Playback tracking & progress
-  - System metrics & component health
+  - Playback tracking & resume points.
+  - Watch history & statistics.
+  - System metrics & component health.
 
 - **WorkerService** (`worker/v1/service.proto`)
-  - Worker registration & heartbeat
-  - Job scheduling & assignment
-  - Worker status monitoring
+  - Worker registration & discovery.
+  - Job scheduling & assignment.
+  - Worker heartbeat & health monitoring.
+
+- **MetadataService** (`metadata/v1/service.proto`)
+  - Third-party metadata provider integration (TMDB, TVDB, IMDb).
+  - Metadata enrichment & mapping.
+  - Provider-specific configuration.
+
+- **NotificationsService** (`notifications/v1/service.proto`)
+  - Multi-channel support (Push, Email, Webhooks).
+  - Notification templates & localization.
+  - Delivery tracking & retry logic.
+
+- **SearchService** (`search/v1/service.proto`)
+  - Full-text search across media library.
+  - Faceted search & filtering.
+  - Real-time indexing.
 
 ## Quick Start
 
 ### Prerequisites
 
-- [Buf](https://buf.build/docs/installation) (Protocol Buffer code generator)
-- Go 1.21+ (for Go code generation)
+- [Buf](https://buf.build/docs/installation) (Protocol Buffer manager & code generator)
+- Go 1.21+ (optional, only if generating Go code locally)
+- Rust 1.70+ (optional, only if generating Rust code locally)
 
 ### Installation
 
@@ -96,7 +133,7 @@ make help
 # Lint all proto files
 make lint
 
-# Format proto files
+# Format proto Ifiles
 make format
 
 # Generate code (Go + gRPC)
@@ -108,22 +145,31 @@ make clean
 
 #### Generated Code
 
-After running `make generate`, code is generated in the `gen/` directory:
+After running `make generate`, code is generated in the `gen/` directory by language:
 
+```raw
+gen/
+├── go/          # Go (Connect-RPC stubs) - 43 files
+├── rust/        # Rust (Prost + Tonic) - 25 files
+├── ts/          # TypeScript (Connect-ES) - 55 files
+└── dart/        # Dart (Protobuf) - 141 files
 ```
-gen/org/hikari/
-├── {service}/v1/
-│   ├── *.pb.go              # Protocol buffer serialization
-│   └── v1connect/           # Connect RPC stubs
-```
+
+Each language includes:
+
+- **Protocol buffer serialization** (encoding/decoding)
+- **Service stubs** (RPC method definitions)
+- **Client libraries** (for calling services)
+- **Server implementations** (interface/trait for service handlers)
 
 ### Language Support
 
-The following languages are currently supported via code generation:
+Code is automatically generated for multiple languages via `buf generate`:
 
-- **Go** (`github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/...`)
-- **Java** (configured in `buf.gen.yaml`)
-- **C#** (configured in `buf.gen.yaml`)
+- **Go** (`gen/go/`) — Connect-RPC stubs (43 files) — for backend microservices
+- **Rust** (`gen/rust/`) — Prost + Tonic (25 files) — for performant gRPC services
+- **TypeScript** (`gen/ts/`) — Connect-ES (55 files) — for web frontend & Node.js
+- **Dart** (`gen/dart/`) — Protobuf (141 files) — for Flutter mobile apps
 
 To add support for additional languages, update `buf.gen.yaml`.
 
@@ -131,15 +177,16 @@ To add support for additional languages, update `buf.gen.yaml`.
 
 ### Common Types (`common/v1/`)
 
-- `identifiers.proto` - Standardized ID types (UUID, UserId, MediaId, etc.)
-- `pagination.proto` - Pagination request/response patterns
-- `sort.proto` - Sorting specifications
-- `common.proto` - Shared enums & messages (Error codes, ClientInfo, etc.)
+- `identifiers.proto` — Standardized ID types (UUID, UserId, MediaId, etc.)
+- `pagination.proto` — Pagination request/response patterns
+- `sort.proto` — Sorting specifications
+- `common.proto` — Shared enums & messages (Error codes, ClientInfo, etc.)
 
 ### Feature-Specific Protos
 
 Each service directory contains:
-- `service.proto` - gRPC service definition & request/response messages
+
+- `service.proto` — gRPC service definition & request/response messages
 - Feature-specific proto files (e.g., `user.proto`, `file.proto`, `media.proto`)
 
 ## Photo DNA & CSAM Detection
@@ -160,6 +207,7 @@ PhotoDnaQueryResult {
 ```
 
 This enables:
+
 - Detection of known CSAM (Child Sexual Abuse Material) hashes
 - Content matching and deduplication
 - Library-wide integrity scanning
@@ -173,15 +221,18 @@ This enables:
 # Lint for style violations
 make lint
 
-# Check for breaking changes
+# Check for breaking changes (ensures backward compatibility)
 make breaking
 ```
 
-### Running Tests
+### Code Generation
 
 ```bash
-# Run all validation tests
-make test
+# Regenerate code for all languages
+make generate
+
+# Format proto files according to style guide
+make format
 ```
 
 ### Contributing
@@ -189,22 +240,28 @@ make test
 When modifying proto files:
 
 1. Ensure lint passes: `make lint`
-2. Format code: `make format`
-3. Regenerate code: `make generate`
-4. Commit changes with descriptive messages
+2. Check for breaking changes: `make breaking`
+3. Format code: `make format`
+4. Regenerate code: `make generate`
+5. Commit changes with descriptive messages
 
-## License
+### Adding New Services
 
-This project is licensed under the **GNU Lesser General Public License v3.0** (LGPLv3).
+To add a new service:
+
+1. Create `proto/org/hikari/{service}/v1/` directory
+2. Define `service.proto` with gRPC service definition
+3. Define supporting proto files (messages, enums)
+4. Run `make generate` to create stubs for all languages
+5. Implement the service in the appropriate language
+6. Push generated code to respective service repositories
+
+## Licence
+
+This project is licensed under the **GNU Lesser General Public Licence v3.0** (LGPLv3).
 
 See [LICENCE.md](LICENCE.md) for details.
 
 ## Authors
 
-- Clifton Toaster Reid (clifton.toaster.reid@proton.me)
-
-## Links
-
-- **GitHub**: https://github.com/HikariOSS/hikari-proto
-- **Main Project**: https://github.com/HikariOSS/hikari
-- **Documentation**: https://hikari.example.com/docs
+- Clifton Toaster Reid (<clifton.toaster.reid@proton.me>)
