@@ -109,13 +109,3 @@ message LogoutRequest {
 message LogoutResponse {
   bool revoked = 1;
 }
-
-service AuthService {
-  rpc Login(LoginRequest) returns (LoginResponse);
-  rpc ContinueLogin(ContinueLoginRequest) returns (ContinueLoginResponse);
-  rpc Refresh(RefreshRequest) returns (RefreshResponse);
-  rpc Register(RegisterRequest) returns (RegisterResponse);
-  rpc Verify(VerifyRequest) returns (VerifyResponse);
-  rpc Revoke(RevokeRequest) returns (RevokeResponse);
-  rpc Logout(LogoutRequest) returns (LogoutResponse);
-}

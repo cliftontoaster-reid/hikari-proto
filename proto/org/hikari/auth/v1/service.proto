@@ -1,0 +1,55 @@
+/*
+ * Copyright (C) 2026 Clifton Toaster Reid <clifton.toaster.reid@proton.me>
+ *
+ * This file is part of hikari-proto of the Hikari Media Library project,
+ * Hikari Media Library is a fully free and open source personal media library and streaming suite.
+ *
+ * File Created: Thursday, 5th March 2026 2:35:00 pm
+ * Author: Clifton Toaster Reid (clifton.toaster.reid@proton.me>
+ * Last Modified: Thursday, 5th March 2026 2:35:00 pm
+ * Modified By: Clifton Toaster Reid (clifton.toaster.reid@proton.me)
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, see <https://www.gnu.org/licenses/lgpl-3.0-standalone.html>.
+ */
+
+syntax = "proto3";
+package org.hikari.auth.v1;
+
+import "org/hikari/auth/v1/auth.proto";
+import "org/hikari/auth/v1/mfa.proto";
+
+option csharp_namespace = "Org.Hikari.Proto.Auth.V1";
+option go_package = "github.com/HikariOSS/hikari-proto/proto/gen/go/org/hikari/auth/v1";
+option java_outer_classname = "AuthServiceProto";
+option java_package = "org.hikari.proto.auth.v1";
+
+service AuthService {
+  // Core authentication operations
+  rpc Login(LoginRequest) returns (LoginResponse);
+  rpc ContinueLogin(ContinueLoginRequest) returns (ContinueLoginResponse);
+  rpc Refresh(RefreshRequest) returns (RefreshResponse);
+  rpc Register(RegisterRequest) returns (RegisterResponse);
+
+  // Token operations
+  rpc Verify(VerifyRequest) returns (VerifyResponse);
+  rpc Revoke(RevokeRequest) returns (RevokeResponse);
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+
+  // MFA Setup and Configuration (requires authentication)
+  rpc StartMFASetup(StartMFASetupRequest) returns (StartMFASetupResponse);
+  rpc ConfirmMFASetup(ConfirmMFASetupRequest) returns (ConfirmMFASetupResponse);
+  rpc ListMFAMethods(ListMFAMethodsRequest) returns (ListMFAMethodsResponse);
+  rpc RemoveMFAMethod(RemoveMFAMethodRequest) returns (RemoveMFAMethodResponse);
+  rpc RegenerateMFABackupCodes(RegenerateMFABackupCodesRequest) returns (RegenerateMFABackupCodesResponse);
+}
